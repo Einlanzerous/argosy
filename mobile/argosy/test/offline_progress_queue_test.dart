@@ -164,9 +164,21 @@ void main() {
       expect(api.watched, [
         'a',
       ], reason: 'finishing offline must still be reported');
-      expect(api.reported, [
-        ('a', 2100.0),
-      ], reason: 'and must not rewind the position while doing it');
+      expect(
+        api.reported,
+        isEmpty,
+        reason: 'the live report already moved the server to 2100',
+      );
+    });
+
+    test('a kept offline finish does not re-send the settled position', () async {
+      await queue.enqueue(itemId: 'a', positionSeconds: 1800, watched: true);
+      await queue.settled(itemId: 'a', positionSeconds: 2100);
+
+      final api = _FakeLibraryApi();
+      await queue.flush(api);
+      expect(api.reported, isEmpty, reason: 'the server already has 2100');
+      expect(api.watched, ['a']);
     });
 
     test('is a no-op for an item that was never queued', () async {
@@ -256,6 +268,22 @@ void main() {
       s.listen((req) => req.response.detachSocket().then((x) => x.destroy()));
       expect(await queue.flush(apiAt(s.port)), 0);
       expect(await queue.pendingCount(), 2);
+    });
+
+    test('a reply the client cannot decode keeps the entry', () async {
+      await queue.enqueue(itemId: 'a', positionSeconds: 100);
+      final api = apiAt(
+        1,
+        client: MockClient(
+          (_) async => http.Response(
+            '{"nope":',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
+      );
+      expect(await queue.flush(api), 0);
+      expect(await queue.pendingCount(), 1);
     });
 
     test('an aborted request keeps every entry', () async {

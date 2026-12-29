@@ -43,4 +43,17 @@ void main() {
     expect(failure.message, startsWith("Couldn't reach the server"));
     expect(failure.statusCode, isNull);
   });
+
+  test('a reply the client could not decode is a server problem', () {
+    final failure = AuthController.mapCredentialError(
+      ApiException.withInner(
+        500,
+        'Exception during deserialization.',
+        const FormatException('bad'),
+        StackTrace.empty,
+      ),
+    );
+    expect(failure.message, 'The server had a problem. Try again shortly.');
+    expect(failure.statusCode, 500);
+  });
 }

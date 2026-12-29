@@ -128,8 +128,10 @@ ApiFailure mapApiError(Object error) {
   if (error is ApiFailure) return error;
   if (error is ApiException) {
     // A dead connection arrives as ApiException(400) with the real error
-    // inside; the code is not a server answer (ARGY-335).
-    if (error.innerException != null) {
+    // inside; the code is not a server answer (ARGY-335). A reply that could
+    // not be decoded also carries an inner exception, but as a 500, and stays
+    // "the server had a problem".
+    if (error.innerException != null && error.code == 400) {
       return const ApiFailure(
         "Couldn't reach the server. Check the connection and server address.",
       );

@@ -159,7 +159,7 @@ class OfflineProgressQueue {
         durationSeconds: existing.durationSeconds,
         at: existing.at,
         watched: true,
-      );
+      )..positionSent = true; // The server has this position; only the mark is owed.
     }
     await _persist();
   }
@@ -173,8 +173,9 @@ class OfflineProgressQueue {
   ///    which includes the generated client's `ApiException(400)` wrapping a
   ///    socket error): keep it and stop the round. Nothing behind it can do
   ///    better, and a dead link must not cost the whole queue.
-  ///  * 401, 408, 429 and 5xx: keep and stop. The progress is fine; the
-  ///    server or the session is not ready.
+  ///  * 401, 408, 429 and 5xx (including a reply the client could not decode):
+  ///    keep and stop. The progress is fine; the server or the session is not
+  ///    ready, or answered something unreadable.
   ///  * 403: keep, carry on. Probably this entry's item, not the whole server.
   ///  * A real 400, 404, 410 or 422 answer: the server looked at this entry and
   ///    refused it for good (a deleted item, a rejected body). Drop it.
@@ -234,7 +235,8 @@ class OfflineProgressQueue {
 
   static _Verdict _verdict(ApiException e) {
     // The generated client reports a dead connection as a 400 with the real
-    // error inside; the code means nothing then.
+    // error inside, and a reply it could not decode as a 500 with the decode
+    // error inside. Either way there is no verdict on the entry, so keep it.
     if (e.innerException != null || isTransientError(e)) return _Verdict.stop;
     return switch (e.code) {
       400 || 404 || 410 || 422 => _Verdict.drop,
