@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:argosy_api/api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,10 +43,71 @@ typedef PlayerSetup = ({
   localSubtitles,
 });
 
-final playerSetupProvider = FutureProvider.autoDispose.family<PlayerSetup, String>((
-  ref,
-  itemId,
+/// How hard to try to read the saved position before giving up (ARGY-334).
+/// Short and bounded: a bad link should cost a couple of seconds, not a queue
+/// of retries. A request that hangs counts as a failure after [attemptTimeout].
+class ProgressReadPolicy {
+  const ProgressReadPolicy({
+    this.attempts = 2,
+    this.attemptTimeout = const Duration(seconds: 6),
+    this.retryDelay = const Duration(seconds: 1),
+  });
+
+  final int attempts;
+  final Duration attemptTimeout;
+  final Duration retryDelay;
+}
+
+final progressReadPolicyProvider = Provider<ProgressReadPolicy>(
+  (_) => const ProgressReadPolicy(),
+);
+
+/// Reads the saved position, telling "could not be read" from "none saved".
+///
+/// Returns null only when the server answered that there is nothing (an empty
+/// body, or 404). Anything else that goes wrong throws an [ApiFailure], so the
+/// caller can show the player's error state instead of starting at 0:00 and
+/// overwriting the viewer's real place (ARGY-334). 401 and 403 are answers the
+/// server will repeat, so they fail at once without a retry; timeouts, socket
+/// errors and 5xx get one more try.
+Future<PlayState?> readSavedProgress(
+  LibraryApi lib,
+  String itemId,
+  ProgressReadPolicy policy,
 ) async {
+  Object? last;
+  for (var attempt = 0; attempt < policy.attempts; attempt++) {
+    if (attempt > 0) await Future<void>.delayed(policy.retryDelay);
+    try {
+      return await lib.getProgress(itemId).timeout(policy.attemptTimeout);
+    } on ApiException catch (e) {
+      last = e;
+      // The generated client reports a dead socket, TLS fault or aborted
+      // request as ApiException(400) with the real error in innerException, so
+      // the code only means something when there is no inner exception. A
+      // transport failure is never "nothing saved" and is worth another try.
+      // (A local check; stow_runner's isTransientStowError answers a similar
+      // question. ARGY-335 is moving the shared classifier, join after both.)
+      if (e.innerException == null) {
+        if (e.code == 404) return null;
+        if (e.code == 401 || e.code == 403) break;
+      }
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw mapApiError(last ?? StateError('progress unreadable'));
+}
+
+/// The player's setup is keyed by item and by whether the saved position is
+/// needed: an explicit "start over" never reads it, so it can neither be held
+/// up nor failed by a bad connection.
+typedef PlayerSetupKey = ({String itemId, bool needsProgress});
+
+final playerSetupProvider = FutureProvider.autoDispose
+    .family<PlayerSetup, PlayerSetupKey>((ref, key) async {
+  final itemId = key.itemId;
+  final policy = ref.read(progressReadPolicyProvider);
   final lib = ref.watch(libraryApiProvider);
   final auth = ref.watch(authApiProvider);
 
@@ -65,10 +128,13 @@ final playerSetupProvider = FutureProvider.autoDispose.family<PlayerSetup, Strin
 
   // Kick the rest off concurrently before awaiting any of them.
   final playbackF = lib.getPlaybackInfo(itemId);
-  final progressF = lib
-      .getProgress(itemId)
-      .then<PlayState?>((p) => p)
-      .catchError((_) => null);
+  // A failed read is NOT "no history": it rejects, and the setup fails with it
+  // (the screen shows its error state with Retry) rather than starting at 0:00
+  // and writing over the viewer's real place (ARGY-334).
+  final Future<PlayState?> progressF = key.needsProgress
+      ? readSavedProgress(lib, itemId, policy)
+      : Future.value();
+  progressF.ignore();
   final prefsF = auth
       .getDevicePreferences()
       .then<DevicePreferences?>((p) => p)

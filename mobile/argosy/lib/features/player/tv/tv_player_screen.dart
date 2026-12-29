@@ -38,12 +38,15 @@ class TvPlayerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final setup = ref.watch(playerSetupProvider(itemId));
+    // A bare open and Continue need the saved position; only an explicit start
+    // over doesn't, so it is not held up by a failing read (ARGY-334).
+    final key = (itemId: itemId, needsProgress: !startOver);
+    final setup = ref.watch(playerSetupProvider(key));
     return Scaffold(
       backgroundColor: Colors.black,
       body: AsyncView(
         value: setup,
-        onRetry: () => ref.invalidate(playerSetupProvider(itemId)),
+        onRetry: () => ref.invalidate(playerSetupProvider(key)),
         builder: (data) =>
             _TvPlayerView(setup: data, resume: resume, startOver: startOver),
       ),

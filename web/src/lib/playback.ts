@@ -165,6 +165,65 @@ export async function getProgress(itemId: string): Promise<PlayState | null> {
   return data ?? null
 }
 
+// How hard to try to read the saved position before giving up (ARGY-334):
+// brief and bounded, so a bad link costs a couple of seconds, not a queue.
+export type ProgressReadPolicy = {
+  attempts: number
+  attemptTimeoutMs: number
+  retryDelayMs: number
+}
+export const PROGRESS_READ_POLICY: ProgressReadPolicy = {
+  attempts: 2,
+  attemptTimeoutMs: 6000,
+  retryDelayMs: 1000,
+}
+
+// readSavedProgress reads the saved position and tells "could not be read" from
+// "nothing saved". It resolves null only when the server answered that there is
+// nothing (a 200 with no body, or 404); any other failure throws (an ApiError
+// for an HTTP answer, the fetch error otherwise), so the player can stop
+// instead of starting at 0:00 and writing over the viewer's real place. A hang
+// is cut off after attemptTimeoutMs. 401 and 403 are answers the server will
+// repeat, so they are not retried; a timeout, a dropped request or a 5xx gets
+// one more try. (getProgress above swallows HTTP errors as null; this is the
+// strict read for the player.)
+export async function readSavedProgress(
+  itemId: string,
+  policy: ProgressReadPolicy = PROGRESS_READ_POLICY,
+): Promise<PlayState | null> {
+  let last: unknown = new Error('progress unreadable')
+  for (let attempt = 0; attempt < policy.attempts; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, policy.retryDelayMs))
+    const ctl = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timedOut = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        ctl.abort()
+        reject(new Error('progress read timed out'))
+      }, policy.attemptTimeoutMs)
+    })
+    try {
+      const res = await Promise.race([
+        api.GET('/api/v1/items/{itemId}/progress', {
+          params: { path: { itemId } },
+          signal: ctl.signal,
+        }),
+        timedOut,
+      ])
+      const status = res.response?.status ?? (res.error ? 500 : 200)
+      if (status === 404) return null
+      if (status >= 200 && status < 300) return res.data ?? null
+      last = new ApiError(status)
+      if (status === 401 || status === 403) break
+    } catch (e) {
+      last = e
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw last
+}
+
 export async function reportProgress(
   itemId: string,
   positionSeconds: number,

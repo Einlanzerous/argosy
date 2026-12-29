@@ -92,7 +92,7 @@ void main() {
       displayModeHeight: 2160,
     );
 
-    final setup = await container.read(playerSetupProvider(_itemId).future);
+    final setup = await container.read(playerSetupProvider((itemId: _itemId, needsProgress: true)).future);
 
     expect(setup.isTranscode, isTrue);
     expect(setup.hevc, isTrue);
@@ -108,7 +108,7 @@ void main() {
       displayModeHeight: null,
     );
 
-    final setup = await container.read(playerSetupProvider(_itemId).future);
+    final setup = await container.read(playerSetupProvider((itemId: _itemId, needsProgress: true)).future);
 
     expect(setup.hevc, isTrue);
     expect(setup.hevcHardware, isFalse);
