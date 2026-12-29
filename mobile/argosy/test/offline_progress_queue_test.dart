@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:argosy/features/stow/offline_progress_queue.dart';
 import 'package:argosy_api/api.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 /// Records what reached the server, and can be told to fail the way an
 /// unreachable server does.
@@ -178,5 +181,162 @@ void main() {
 
     await queue.flush(api);
     expect(await queue.pendingCount(), 1);
+  });
+
+  // ARGY-335. The fake above throws a raw SocketException, which the generated
+  // client never lets through: it wraps every transport failure as
+  // ApiException(400) with the real error in innerException. These run through
+  // the real LibraryApi/ApiClient against a real socket.
+  group('through the real generated client', () {
+    HttpServer? server;
+    final seen = <String>[];
+
+    tearDown(() async {
+      await server?.close(force: true);
+      server = null;
+      seen.clear();
+    });
+
+    LibraryApi apiAt(int port, {http.Client? client}) {
+      final c = ApiClient(basePath: 'http://127.0.0.1:$port');
+      if (client != null) c.client = client;
+      return LibraryApi(c);
+    }
+
+    /// A server that answers [status] (bodyless, so 2xx parses as no content) to everything
+    /// and records each request.
+    Future<int> serve(int Function(HttpRequest) status) async {
+      final s = await HttpServer.bind('127.0.0.1', 0);
+      server = s;
+      s.listen((req) async {
+        await req.drain<void>();
+        seen.add('${req.method} ${req.uri.path}');
+        final code = status(req);
+        req.response.statusCode = code;
+        await req.response.close();
+      });
+      return s.port;
+    }
+
+    Future<int> deadPort() async {
+      final s = await HttpServer.bind('127.0.0.1', 0);
+      final port = s.port;
+      await s.close(force: true);
+      return port;
+    }
+
+    Future<void> two() async {
+      await queue.enqueue(itemId: 'a', positionSeconds: 100);
+      await queue.enqueue(
+        itemId: 'b',
+        positionSeconds: 200,
+        watched: true,
+      );
+    }
+
+    test('a refused connection keeps every entry, then delivers them', () async {
+      await two();
+      expect(await queue.flush(apiAt(await deadPort())), 0);
+      expect(await queue.pendingCount(), 2);
+
+      final port = await serve((_) => 204);
+      expect(await queue.flush(apiAt(port)), 2);
+      expect(await queue.pendingCount(), 0);
+      expect(seen, [
+        'PUT /api/v1/items/a/progress',
+        'PUT /api/v1/items/b/progress',
+        'POST /api/v1/items/b/watched',
+      ]);
+    });
+
+    test('a connection dropped mid-request keeps every entry', () async {
+      await two();
+      final s = await HttpServer.bind('127.0.0.1', 0);
+      server = s;
+      s.listen((req) => req.response.detachSocket().then((x) => x.destroy()));
+      expect(await queue.flush(apiAt(s.port)), 0);
+      expect(await queue.pendingCount(), 2);
+    });
+
+    test('an aborted request keeps every entry', () async {
+      await two();
+      final api = apiAt(
+        1,
+        client: MockClient(
+          (_) async => throw http.ClientException('Connection closed'),
+        ),
+      );
+      expect(await queue.flush(api), 0);
+      expect(await queue.pendingCount(), 2);
+    });
+
+    test('a real 404 still removes its entry and the rest go on', () async {
+      await two();
+      final port = await serve((r) => r.uri.path.contains('/a/') ? 404 : 204);
+      expect(await queue.flush(apiAt(port)), 1);
+      expect(await queue.pendingCount(), 0);
+    });
+
+    for (final code in [401, 408, 429, 503]) {
+      test('a $code keeps the entries and stops the round', () async {
+        await two();
+        final port = await serve((_) => code);
+        expect(await queue.flush(apiAt(port)), 0);
+        expect(await queue.pendingCount(), 2);
+        expect(seen, hasLength(1), reason: 'one request, not a hammering');
+      });
+    }
+
+    test('a 403 keeps its entry but does not block the one behind it', () async {
+      await two();
+      final port = await serve((r) => r.uri.path.contains('/a/') ? 403 : 204);
+      expect(await queue.flush(apiAt(port)), 1);
+      expect(await queue.pendingCount(), 1);
+    });
+
+    test('position sent but watched failed: stays, position not re-sent',
+        () async {
+      await queue.enqueue(itemId: 'b', positionSeconds: 200, watched: true);
+      var watchedUp = false;
+      final port = await serve(
+        (r) => r.uri.path.endsWith('/watched') && !watchedUp ? 503 : 204,
+      );
+      expect(await queue.flush(apiAt(port)), 0);
+      expect(await queue.pendingCount(), 1);
+
+      watchedUp = true;
+      seen.clear();
+      expect(await queue.flush(apiAt(port)), 1);
+      expect(await queue.pendingCount(), 0);
+      expect(seen, ['POST /api/v1/items/b/watched'],
+          reason: 'must not re-send a position another device may have passed');
+    });
+
+    test('an entry replaced while it is being sent is not removed', () async {
+      await queue.enqueue(itemId: 'a', positionSeconds: 100);
+      final gate = Completer<void>();
+      final api = apiAt(
+        1,
+        client: MockClient((_) async {
+          await gate.future;
+          return http.Response('', 204);
+        }),
+      );
+      final flushing = queue.flush(api);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await queue.enqueue(itemId: 'a', positionSeconds: 900);
+      gate.complete();
+      await flushing;
+      expect(await queue.pendingCount(), 1, reason: 'the newer one stays');
+    });
+
+    test('two drains at once send each entry once', () async {
+      await two();
+      final port = await serve((_) => 204);
+      final api = apiAt(port);
+      await Future.wait([queue.flush(api), queue.flush(api)]);
+      expect(seen.where((s) => s.endsWith('/a/progress')), hasLength(1));
+      expect(await queue.pendingCount(), 0);
+    });
   });
 }

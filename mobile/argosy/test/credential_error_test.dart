@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:argosy/features/auth/auth_controller.dart';
 import 'package:argosy_api/api.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,5 +29,18 @@ void main() {
   test('other profile-switch failures keep the generic mapping', () {
     final failure = AuthController.mapSwitchProfileError(ApiException(500, 'x'));
     expect(failure.message, 'The server had a problem. Try again shortly.');
+  });
+
+  test('a dropped connection is not a server answer', () {
+    final failure = AuthController.mapCredentialError(
+      ApiException.withInner(
+        400,
+        'Socket operation failed: POST /x',
+        const SocketException('refused'),
+        StackTrace.empty,
+      ),
+    );
+    expect(failure.message, startsWith("Couldn't reach the server"));
+    expect(failure.statusCode, isNull);
   });
 }

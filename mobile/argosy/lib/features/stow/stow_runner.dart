@@ -8,6 +8,7 @@ import 'package:http/io_client.dart';
 import '../../api/api_providers.dart';
 import '../../api/client_identity.dart';
 import '../../api/stream_urls.dart';
+import '../../api/transient_error.dart';
 import '../../util/format.dart';
 import '../browse/media_card.dart';
 import 'downloader.dart';
@@ -305,42 +306,6 @@ Future<int?> probeFreeSpace(Directory dir) async {
   }
   return null;
 }
-
-/// Whether [error] is the kind of failure another attempt could get past.
-///
-/// The subtle case is [ApiException]. The generated client reports *transport*
-/// failures as `ApiException(400)` — a dead socket, a TLS fault, a refused
-/// connection all arrive wearing a 4xx, with the real error tucked into
-/// `innerException` (`packages/argosy_api/lib/api_client.dart`). Classifying on
-/// the code alone therefore reads every dropped link as a client error and
-/// fails the job on the spot, which is precisely the bug this exists to fix.
-/// The inner exception is the truth; the code is only trustworthy without one.
-bool isTransientStowError(Object error) {
-  if (error is TimeoutException) return true;
-  if (error is SocketException || error is TlsException) return true;
-  if (error is http.ClientException) return true;
-  if (error is DownloadHttpException) {
-    return _worthAnotherTry(error.statusCode);
-  }
-  // A transfer that ended without the bytes it promised.
-  if (error is HttpException) return true;
-  if (error is ApiException) {
-    final inner = error.innerException;
-    return inner != null
-        ? isTransientStowError(inner)
-        : _worthAnotherTry(error.code);
-  }
-  // Everything the runner raises itself is an [ApiFailure], and every one of
-  // them is permanent by construction: a package the server says failed, a job
-  // it has lost, a plan with nowhere to download from, a device with no room.
-  // Another pass re-runs an encode that has already refused.
-  return false;
-}
-
-bool _worthAnotherTry(int status) =>
-    status >= HttpStatus.internalServerError ||
-    status == HttpStatus.requestTimeout ||
-    status == HttpStatus.tooManyRequests;
 
 /// Where a runner keeps the jobs it still owes, so they survive it.
 ///
@@ -731,7 +696,7 @@ class StowRunner {
       // the partial *before* reconnecting — so a failure in that window leaves
       // the counter describing bytes that are already gone. Falling back to it
       // would quote gigabytes that aren't there.
-      final transient = isTransientStowError(e);
+      final transient = isTransientError(e);
       final message = _describe(e);
       final row = started;
 

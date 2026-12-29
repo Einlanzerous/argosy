@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:argosy_api/api.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../api/transient_error.dart';
+
 /// One resume position recorded while the server was out of reach.
 class _PendingProgress {
   _PendingProgress({
@@ -23,12 +25,19 @@ class _PendingProgress {
   /// reconnect the same way an online finish does.
   final bool watched;
 
+  /// The position has been accepted but the watched mark has not. Kept so a
+  /// retry sends only the mark: the server's progress write is last-wins, and
+  /// re-sending an old position later could rewind one made on another device.
+  /// A new object (a newer position) starts false again.
+  bool positionSent = false;
+
   Map<String, dynamic> toJson() => {
     'itemId': itemId,
     'positionSeconds': positionSeconds,
     'durationSeconds': durationSeconds,
     'at': at.toIso8601String(),
     'watched': watched,
+    'positionSent': positionSent,
   };
 
   static _PendingProgress fromJson(Map<String, dynamic> json) =>
@@ -38,7 +47,7 @@ class _PendingProgress {
         durationSeconds: (json['durationSeconds'] as num?)?.toDouble(),
         at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.now(),
         watched: json['watched'] as bool? ?? false,
-      );
+      )..positionSent = json['positionSent'] as bool? ?? false;
 }
 
 /// Holds resume positions recorded offline until the server can be told
@@ -155,52 +164,96 @@ class OfflineProgressQueue {
     await _persist();
   }
 
-  /// Sends everything queued. Entries that fail stay queued for the next
-  /// attempt; entries the server rejects outright (a deleted item, a 4xx) are
-  /// dropped, since retrying them forever would never succeed.
+  Future<int>? _flushing;
+
+  /// Sends everything queued, oldest first. Returns how many were delivered.
   ///
-  /// Returns how many were delivered.
-  Future<int> flush(LibraryApi api) async {
+  /// What happens to an entry that fails (ARGY-335):
+  ///  * The connection failed (anything [isTransientError] calls transient,
+  ///    which includes the generated client's `ApiException(400)` wrapping a
+  ///    socket error): keep it and stop the round. Nothing behind it can do
+  ///    better, and a dead link must not cost the whole queue.
+  ///  * 401, 408, 429 and 5xx: keep and stop. The progress is fine; the
+  ///    server or the session is not ready.
+  ///  * 403: keep, carry on. Probably this entry's item, not the whole server.
+  ///  * A real 400, 404, 410 or 422 answer: the server looked at this entry and
+  ///    refused it for good (a deleted item, a rejected body). Drop it.
+  ///  * Anything else unrecognised: keep and stop, because losing someone's
+  ///    place is worse than asking again next time.
+  ///
+  /// One drain at a time: a second caller joins the one in flight. An entry is
+  /// removed only if it is still the object that was sent, so a newer position
+  /// recorded meanwhile survives.
+  Future<int> flush(LibraryApi api) =>
+      _flushing ??= _flush(api).whenComplete(() => _flushing = null);
+
+  Future<int> _flush(LibraryApi api) async {
     await _load();
     if (_pending!.isEmpty) return 0;
 
     var sent = 0;
-    final delivered = <String>[];
+    var changed = false;
     for (final entry in _pending!.values.toList()) {
       try {
-        await api.reportProgress(
-          entry.itemId,
-          ProgressUpdate(
-            positionSeconds: entry.positionSeconds,
-            durationSeconds: entry.durationSeconds,
-          ),
-        );
+        if (!entry.positionSent) {
+          await api.reportProgress(
+            entry.itemId,
+            ProgressUpdate(
+              positionSeconds: entry.positionSeconds,
+              durationSeconds: entry.durationSeconds,
+            ),
+          );
+          entry.positionSent = true;
+          changed = true;
+        }
         if (entry.watched) {
           await api.setWatched(entry.itemId, WatchedUpdate(watched: true));
         }
-        delivered.add(entry.itemId);
+        if (identical(_pending![entry.itemId], entry)) {
+          _pending!.remove(entry.itemId);
+          changed = true;
+        }
         sent++;
       } on ApiException catch (e) {
-        // 5xx and transport failures are worth retrying; a 4xx never will be.
-        if (e.code >= 400 && e.code < 500) {
-          delivered.add(entry.itemId);
-        } else {
-          break; // The server is unwell; stop hammering it this round.
+        final verdict = _verdict(e);
+        if (verdict == _Verdict.drop) {
+          if (identical(_pending![entry.itemId], entry)) {
+            _pending!.remove(entry.itemId);
+            changed = true;
+          }
+        } else if (verdict == _Verdict.stop) {
+          break;
         }
       } catch (_) {
         break; // Still offline.
       }
     }
-    if (delivered.isNotEmpty) {
-      for (final id in delivered) {
-        _pending!.remove(id);
-      }
-      await _persist();
-    }
+    if (changed) await _persist();
     return sent;
   }
 
-  Future<void> _persist() async {
+  static _Verdict _verdict(ApiException e) {
+    // The generated client reports a dead connection as a 400 with the real
+    // error inside; the code means nothing then.
+    if (e.innerException != null || isTransientError(e)) return _Verdict.stop;
+    return switch (e.code) {
+      400 || 404 || 410 || 422 => _Verdict.drop,
+      403 => _Verdict.skip,
+      _ => _Verdict.stop,
+    };
+  }
+
+  Future<void> _persisting = Future<void>.value();
+
+  /// Writes are chained: they share one temp file, and a drain persisting while
+  /// a report is being queued would otherwise race on the rename.
+  Future<void> _persist() {
+    final next = _persisting.catchError((_) {}).then((_) => _write());
+    _persisting = next;
+    return next;
+  }
+
+  Future<void> _write() async {
     final file = await _ensureFile();
     final snapshot = _pending!.values.map((e) => e.toJson()).toList();
     final tmp = File('${file.path}.tmp');
@@ -208,3 +261,5 @@ class OfflineProgressQueue {
     await tmp.rename(file.path);
   }
 }
+
+enum _Verdict { drop, stop, skip }
