@@ -154,6 +154,7 @@ class _PlayerViewState extends ConsumerState<_PlayerView> {
       localPath: setup.localPath,
       localSubtitles: setup.localSubtitles,
       offlineQueue: ref.read(offlineProgressQueueProvider),
+      eventQueue: ref.read(playbackEventQueueProvider),
     );
     _controller.onAdvance = _advanceToNext;
     _controller.onHostDetached = _leaveOnHostDetached;

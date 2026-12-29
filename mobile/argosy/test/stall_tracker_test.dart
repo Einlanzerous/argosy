@@ -3,14 +3,38 @@ import 'dart:io';
 import 'dart:ui' show AppLifecycleState;
 
 import 'package:argosy/features/player/playback_controller.dart';
+import 'package:argosy/features/player/playback_event_queue.dart';
 import 'package:argosy/features/player/stall_tracker.dart';
 import 'package:argosy_api/api.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
 
 /// ARGY-313: a rebuffer is reported once, tagged with its cause; the start-up
 /// buffer and the buffer behind a source swap are not stalls; a flapping link
 /// cannot spam the server.
+/// A client whose every request fails the way the generated one reports a dead
+/// link: an ApiException 400 wrapping the socket error. (Under the test
+/// binding a real request would answer a genuine 400 instead.)
+class _DeadLink extends ApiClient {
+  @override
+  Future<Response> invokeAPI(
+    String path,
+    String method,
+    List<QueryParam> queryParams,
+    Object? body,
+    Map<String, String> headerParams,
+    Map<String, String> formParams,
+    String? contentType, {
+    Future<void>? abortTrigger,
+  }) async => throw ApiException.withInner(
+    400,
+    'Socket operation failed',
+    const SocketException('link cut'),
+    StackTrace.empty,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -180,6 +204,32 @@ void main() {
       expect(reports, isEmpty);
     });
 
+    test('a fatal error mid-stall reports it as cut short, not recovered', () {
+      t.arm();
+      t.bufferingStart(positionSeconds: 31);
+      tick(9000);
+      t.fail();
+
+      expect(reports, hasLength(1));
+      expect(reports.single.ended, isFalse);
+      expect(reports.single.recovered, isFalse);
+      expect(reports.single.duration, const Duration(seconds: 9));
+      expect(reports.single.startedAt, DateTime(2026, 11, 17, 12));
+    });
+
+    test('a fatal error with no open stall reports nothing', () {
+      t.arm();
+      t.fail();
+      expect(reports, isEmpty);
+    });
+
+    test('a report says when the stall began, not when it ended', () {
+      t.arm();
+      tick(5000);
+      stall(1500);
+      expect(reports.single.startedAt, DateTime(2026, 11, 17, 12, 0, 5));
+    });
+
     test('leaving with no open stall reports nothing', () {
       t.arm();
       t.abandon();
@@ -327,5 +377,124 @@ void main() {
       await realMs(200);
       expect(c.fatalError, isFalse);
     }, skip: Platform.isWindows);
+  });
+
+  group('PlaybackController stall events carry time, id and network '
+      '(ARGY-331)', () {
+    late Directory dir;
+    late PlaybackEventQueue queue;
+    final connections = <PlaybackEventNetworkEnum>[];
+
+    BetterPlayerEvent ev(BetterPlayerEventType type) => BetterPlayerEvent(type);
+    Future<void> realMs(int ms) =>
+        Future<void>.delayed(Duration(milliseconds: ms));
+
+    PlaybackController make({
+      bool transcode = true,
+      PlaybackEventQueue? q,
+      bool disposeAtEnd = true,
+    }) {
+      final c = PlaybackController(
+        libraryApi: LibraryApi(_DeadLink()),
+        transcodeApi: TranscodeApi(ApiClient()),
+        authApi: AuthApi(ApiClient()),
+        baseUrl: 'http://localhost',
+        token: null,
+        itemId: 'item-1',
+        title: 't',
+        catalogDuration: 1355.872,
+        isTranscode: transcode,
+        hevc: true,
+        hevcHardware: true,
+        subtitles: const [],
+        preferredLanguages: const [],
+        prefs: null,
+        eventQueue: q,
+        networkReader: () async => connections.removeAt(0),
+      );
+      c.debugVideoValue = VideoPlayerValue(
+        duration: const Duration(seconds: 309),
+        position: const Duration(seconds: 100),
+        isPlaying: true,
+      );
+      c.handlePlayerEvent(ev(BetterPlayerEventType.progress));
+      if (disposeAtEnd) addTearDown(c.dispose);
+      return c;
+    }
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('argy331c');
+      queue = PlaybackEventQueue(
+        file: File('${dir.path}/q.json'),
+        minGap: Duration.zero,
+        sendTimeout: const Duration(milliseconds: 200),
+      );
+      connections
+        ..clear()
+        ..add(PlaybackEventNetworkEnum.cellular);
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('the event says when it began, which connection, and has its own id',
+        () async {
+      final sent = <PlaybackEvent>[];
+      final c = make()..debugStallSink = sent.add;
+      final before = DateTime.now().toUtc();
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
+      await realMs(300);
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
+
+      final e = sent.single;
+      expect(e.network, PlaybackEventNetworkEnum.cellular);
+      expect(e.eventId, hasLength(32));
+      expect(e.occurredAt, isNotNull);
+      // The start of the stall, not the moment it was reported.
+      expect(
+        e.occurredAt!.isBefore(before.add(const Duration(milliseconds: 150))),
+        isTrue,
+      );
+      expect(e.occurredAt!.isBefore(DateTime.now().toUtc()), isTrue);
+    });
+
+    test('a stall reported on a dead link is queued, not lost', () async {
+      final c = make(q: queue);
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
+      await realMs(300);
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
+      await realMs(600); // enqueue, then one failed send against the dead link
+
+      final held = await queue.debugEntries();
+      expect(held, hasLength(1));
+      expect(held.single.network, PlaybackEventNetworkEnum.cellular);
+      expect(c.fatalError, isFalse);
+      // A fresh queue on the same file (an app restart) still holds it.
+      final reborn = PlaybackEventQueue(file: File('${dir.path}/q.json'));
+      expect(await reborn.pendingCount(), 1);
+    });
+
+    test('playback that dies on a fatal error mid-stall reports the stall',
+        () async {
+      final sent = <PlaybackEvent>[];
+      final c = make(transcode: false)..debugStallSink = sent.add;
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
+      await realMs(300);
+      c.handlePlayerEvent(ev(BetterPlayerEventType.exception));
+
+      expect(c.fatalError, isTrue);
+      expect(sent, hasLength(1));
+      expect(sent.single.ended, isFalse);
+      expect(sent.single.recovered, isNull);
+    });
+
+    test('a stall abandoned by leaving the player is reported', () async {
+      final sent = <PlaybackEvent>[];
+      final c = make(disposeAtEnd: false)..debugStallSink = sent.add;
+      c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
+      await realMs(300);
+      c.dispose();
+
+      expect(sent, hasLength(1));
+      expect(sent.single.ended, isFalse);
+    });
   });
 }

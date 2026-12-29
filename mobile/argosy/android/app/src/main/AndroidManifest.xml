@@ -2,6 +2,9 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Streaming playback + API access (transcode HLS, direct play, Beacon). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Connection type (wifi / cellular / other) for stall reports (ARGY-331).
+         A normal permission: no prompt, and it exposes no SSID or location. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Android 13+: required for the media-playback foreground-service
          notification (lock-screen / shade transport controls) to be shown. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

@@ -7,6 +7,7 @@ import '../browse/media_card.dart';
 import '../stow/stow_controller.dart';
 import '../stow/stow_store.dart';
 import '../stow/stowed_item.dart';
+import 'playback_event_queue.dart';
 
 /// Everything the player needs to start a session for an item, gathered up
 /// front: catalog detail (title + duration), the playback decision, saved
@@ -201,4 +202,22 @@ Future<PlayerSetup> _offlineSetup(
     localPath: await store.videoPath(stowed),
     localSubtitles: localSubs,
   );
+}
+
+/// Stall reports waiting for the server to accept them, shared by every player
+/// so two controllers overlapping on auto-advance never write the same file
+/// (ARGY-331).
+final playbackEventQueueProvider = Provider<PlaybackEventQueue>(
+  (ref) => PlaybackEventQueue(),
+);
+
+/// Sends stall reports left over from a bad link or an earlier run. Called once
+/// the server has answered after sign-in, so they land without waiting for the
+/// next play. Never throws.
+Future<void> flushPlaybackEvents(Ref ref) async {
+  try {
+    await ref
+        .read(playbackEventQueueProvider)
+        .flush(ref.read(libraryApiProvider).reportPlaybackEvent);
+  } catch (_) {}
 }

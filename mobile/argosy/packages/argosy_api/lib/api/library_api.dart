@@ -1628,7 +1628,7 @@ class LibraryApi {
 
   /// Report a client-side playback event (a rebuffer stall)
   ///
-  /// Fire-and-forget telemetry from a player (ARGY-313). The server cannot see a rebuffer: the progress heartbeat fires on a timer whatever the player is doing, so a stall and a pause look the same from here. The player reports each stall when it ends, and the server writes one `playback stall` log line carrying ids only (never a title or path). Nothing is stored.  A separate endpoint rather than a field on `PUT .../progress`, because progress is an idempotent last-write-wins upsert that is queued and replayed offline, while an event is a one-shot observation that must never touch the resume position, the Beacon or the offline queue. `kind` leaves room for other event kinds later. 
+  /// Fire-and-forget telemetry from a player (ARGY-313). The server cannot see a rebuffer: the progress heartbeat fires on a timer whatever the player is doing, so a stall and a pause look the same from here. The player reports each stall when it ends, and the server writes one `playback stall` log line carrying ids only (never a title or path). Nothing is stored.  A separate endpoint rather than a field on `PUT .../progress`, because progress is an idempotent last-write-wins upsert that is queued and replayed offline, while an event is a one-shot observation that must never touch the resume position, the Beacon or the offline queue. `kind` leaves room for other event kinds later.  The mobile player keeps unsent events in a bounded on-device queue and resends them when the link returns (ARGY-331), so `eventId` makes the resend idempotent and `occurredAt` carries the original time. 
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1666,7 +1666,7 @@ class LibraryApi {
 
   /// Report a client-side playback event (a rebuffer stall)
   ///
-  /// Fire-and-forget telemetry from a player (ARGY-313). The server cannot see a rebuffer: the progress heartbeat fires on a timer whatever the player is doing, so a stall and a pause look the same from here. The player reports each stall when it ends, and the server writes one `playback stall` log line carrying ids only (never a title or path). Nothing is stored.  A separate endpoint rather than a field on `PUT .../progress`, because progress is an idempotent last-write-wins upsert that is queued and replayed offline, while an event is a one-shot observation that must never touch the resume position, the Beacon or the offline queue. `kind` leaves room for other event kinds later. 
+  /// Fire-and-forget telemetry from a player (ARGY-313). The server cannot see a rebuffer: the progress heartbeat fires on a timer whatever the player is doing, so a stall and a pause look the same from here. The player reports each stall when it ends, and the server writes one `playback stall` log line carrying ids only (never a title or path). Nothing is stored.  A separate endpoint rather than a field on `PUT .../progress`, because progress is an idempotent last-write-wins upsert that is queued and replayed offline, while an event is a one-shot observation that must never touch the resume position, the Beacon or the offline queue. `kind` leaves room for other event kinds later.  The mobile player keeps unsent events in a bounded on-device queue and resends them when the link returns (ARGY-331), so `eventId` makes the resend idempotent and `occurredAt` carries the original time. 
   ///
   /// Parameters:
   ///

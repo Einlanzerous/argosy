@@ -9,9 +9,11 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../api/client_identity.dart';
 import '../../api/device_preferences_copy.dart';
+import '../../platform/network_type.dart';
 import '../stow/offline_progress_queue.dart';
 import 'argosy_audio_handler.dart';
 import 'media_session_state.dart';
+import 'playback_event_queue.dart';
 import 'session_recovery.dart';
 import 'stall_tracker.dart';
 import 'vtt.dart';
@@ -56,6 +58,8 @@ class PlaybackController extends ChangeNotifier
     this.localPath,
     this.localSubtitles = const [],
     this.offlineQueue,
+    this.eventQueue,
+    this.networkReader = NetworkType.current,
   }) {
     // ARGY-190: the host activity can be destroyed without this controller ever
     // being disposed — see [didChangeAppLifecycleState].
@@ -98,6 +102,13 @@ class PlaybackController extends ChangeNotifier
   /// Where resume positions go when the server can't be reached. Without it an
   /// episode watched offline still reads as unstarted once you land.
   final OfflineProgressQueue? offlineQueue;
+
+  /// Where playback events wait until the server has accepted them (ARGY-331).
+  /// Without it a stall report is fire-and-forget, as before.
+  final PlaybackEventQueue? eventQueue;
+
+  /// Reads the connection type for stall reports; injectable for tests.
+  final Future<PlaybackEventNetworkEnum> Function() networkReader;
 
   /// Whether this session is playing a stowed file.
   bool get isOffline => localPath != null && localPath!.isNotEmpty;
@@ -351,7 +362,25 @@ class PlaybackController extends ChangeNotifier
     return null;
   }
 
-  /// Fire-and-forget: a failed send never touches playback and is not queued.
+  /// Connection type when the current (or last) stall began (ARGY-331). Read
+  /// at the start, not the end: a link that dropped to cellular mid-stall
+  /// would otherwise take the blame for a stall Wi-Fi caused.
+  PlaybackEventNetworkEnum _stallNetwork = PlaybackEventNetworkEnum.unknown;
+
+  void _readNetwork() {
+    _stallNetwork = PlaybackEventNetworkEnum.unknown;
+    unawaited(
+      networkReader().then<void>(
+        (n) => _stallNetwork = n,
+        onError: (_) {},
+      ),
+    );
+  }
+
+  /// Builds the event and hands it to the [eventQueue], which persists it
+  /// before anything is sent and resends it until the server accepts it
+  /// (ARGY-331). Never awaited and never throws: a failure here must not touch
+  /// playback.
   void _reportStall(StallReport r) {
     if (isOffline) return;
     final delivery = _delivery;
@@ -375,15 +404,28 @@ class PlaybackController extends ChangeNotifier
         'direct' => PlaybackEventDeliveryEnum.direct,
         _ => null,
       },
+      eventId: newPlaybackEventId(),
+      occurredAt: r.startedAt.toUtc(),
+      network: _stallNetwork,
     );
     final sink = debugStallSink;
     if (sink != null) {
       sink(event);
       return;
     }
+    final queue = eventQueue;
+    if (queue == null) {
+      unawaited(
+        libraryApi
+            .reportPlaybackEvent(itemId, event)
+            .then<void>((_) {}, onError: (_) {}),
+      );
+      return;
+    }
     unawaited(
-      libraryApi
-          .reportPlaybackEvent(itemId, event)
+      queue
+          .enqueue(itemId, event)
+          .then((_) => queue.flush(libraryApi.reportPlaybackEvent))
           .then<void>((_) {}, onError: (_) {}),
     );
   }
@@ -1553,6 +1595,16 @@ class PlaybackController extends ChangeNotifier
             // first: it is necessarily older than the position just accepted,
             // and the server's write is last-wins, so draining it blind would
             // rewind the resume point we just set.
+            // Same signal for stall reports waiting out a bad link: one send at
+            // a time, off the heartbeat's own path (ARGY-331).
+            final events = eventQueue;
+            if (events != null) {
+              unawaited(
+                events
+                    .flush(libraryApi.reportPlaybackEvent)
+                    .then<void>((_) {}, onError: (_) {}),
+              );
+            }
             final queue = offlineQueue;
             if (queue == null) return;
             await queue.settled(itemId: itemId, positionSeconds: pos);
@@ -1648,6 +1700,7 @@ class PlaybackController extends ChangeNotifier
         // would let it drift past the video.
         _pushSession(phase: MediaPhase.buffering);
         if (!starting && _pendingOffset == null) {
+          _readNetwork();
           _stalls.bufferingStart(
             positionSeconds: videoValue == null
                 ? 0
@@ -1784,6 +1837,9 @@ class PlaybackController extends ChangeNotifier
   }
 
   void _fail(String message) {
+    // A stall still open when playback dies is the last thing the viewer saw:
+    // report it before the error state replaces it (ARGY-331).
+    _stalls.fail();
     fatalError = true;
     errorMessage = message;
     // The card is about the episode ending; the stream breaking is not that.

@@ -157,6 +157,7 @@ class _TvPlayerViewState extends ConsumerState<_TvPlayerView> {
       localPath: setup.localPath,
       localSubtitles: setup.localSubtitles,
       offlineQueue: ref.read(offlineProgressQueueProvider),
+      eventQueue: ref.read(playbackEventQueueProvider),
     );
     // Logged once per player so the device's output mode can be checked
     // against what the server was asked for (ARGY-179 criterion 13).
