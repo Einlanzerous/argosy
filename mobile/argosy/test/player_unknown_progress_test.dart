@@ -28,13 +28,22 @@ class _ScriptedLibraryApi extends LibraryApi {
   /// One entry per call; the last repeats.
   final List<_Step> steps;
   int progressCalls = 0;
+  int itemFailures = 0;
+  int playbackFailures = 0;
+  int itemCalls = 0;
   int writes = 0;
 
   @override
   Future<MediaItemDetail?> getMediaItem(
     String itemId, {
     Future<void>? abortTrigger,
-  }) async => MediaItemDetail(
+  }) async {
+    itemCalls++;
+    if (itemFailures > 0) {
+      itemFailures--;
+      throw ApiException(503, 'busy');
+    }
+    return MediaItemDetail(
     id: itemId,
     kind: 'movie',
     title: 'Test Film',
@@ -42,16 +51,23 @@ class _ScriptedLibraryApi extends LibraryApi {
     durationSeconds: 7200,
     reviewRequired: false,
   );
+  }
 
   @override
   Future<PlaybackInfo?> getPlaybackInfo(
     String itemId, {
     Future<void>? abortTrigger,
-  }) async => PlaybackInfo(
-    directPlay: false,
-    method: PlaybackInfoMethodEnum.transcode,
-    container: 'matroska,webm',
-  );
+  }) async {
+    if (playbackFailures > 0) {
+      playbackFailures--;
+      throw ApiException(503, 'busy');
+    }
+    return PlaybackInfo(
+      directPlay: false,
+      method: PlaybackInfoMethodEnum.transcode,
+      container: 'matroska,webm',
+    );
+  }
 
   @override
   Future<PlayState?> getProgress(
@@ -175,6 +191,42 @@ void main() {
     expect(setup.progress?.positionSeconds, 99);
   });
 
+  test('with a live listener, one failed setup is an error and not retrying',
+      () async {
+    // The screen holds a listener. Riverpod's default retry would re-run the
+    // provider (200 ms, then doubling) and keep the state at loading.
+    await setUpWith([_fail(500)]);
+    final provider = playerSetupProvider(key);
+    final sub = container.listen(provider, (_, _) {});
+    addTearDown(sub.close);
+    await expectLater(container.read(provider.future), throwsA(isA<ApiFailure>()));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(container.read(provider).hasError, isTrue);
+    expect(container.read(provider).isLoading, isFalse);
+    expect(lib.progressCalls, 2, reason: 'the read policy, not Riverpod');
+  });
+
+  test('with a live listener, a 403 is read once', () async {
+    await setUpWith([_fail(403)]);
+    final provider = playerSetupProvider(key);
+    final sub = container.listen(provider, (_, _) {});
+    addTearDown(sub.close);
+    await expectLater(container.read(provider.future), throwsA(isA<ApiFailure>()));
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(lib.progressCalls, 1);
+    expect(container.read(provider).isLoading, isFalse);
+  });
+
+  test('one brief failure of the item or playback read is absorbed', () async {
+    await setUpWith([_ok(10)]);
+    lib.itemFailures = 1;
+    lib.playbackFailures = 1;
+    final setup = await container.read(playerSetupProvider(key).future);
+    expect(setup.item.id, _itemId);
+    expect(setup.progress?.positionSeconds, 10);
+    expect(lib.itemCalls, 2);
+  });
+
   test('a request that hangs fails after the limit instead of waiting forever',
       () async {
     await setUpWith([_hang()]);
@@ -279,6 +331,7 @@ void main() {
         true,
       );
       expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(lib.writes, 0);
     });
 
@@ -286,6 +339,7 @@ void main() {
       await tester.runAsync(() => setUpWith([_fail(500)]));
       await pumpScreen(tester, const PlayerScreen(itemId: _itemId), true);
       expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     testWidgets('TV, Continue', (tester) async {
@@ -296,6 +350,7 @@ void main() {
         true,
       );
       expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(lib.writes, 0);
     });
   });

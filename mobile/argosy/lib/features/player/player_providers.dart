@@ -74,12 +74,32 @@ Future<PlayState?> readSavedProgress(
   LibraryApi lib,
   String itemId,
   ProgressReadPolicy policy,
-) async {
+) => _readBriefly(
+  () => lib.getProgress(itemId),
+  policy,
+  timeout: policy.attemptTimeout,
+  notFoundIsNull: true,
+);
+
+/// Runs [call] with the same short, bounded retry as the progress read.
+///
+/// The player setup turns Riverpod's automatic retry off (see
+/// [playerSetupProvider]), so the reads that used to ride on it get this
+/// instead: one more try after a brief pause for a transport failure, a timeout
+/// or a 5xx, and none for a 401 or 403 the server will repeat. A 404 is
+/// "nothing there" ([notFoundIsNull]) or a failure, as the caller decides.
+Future<T?> _readBriefly<T>(
+  Future<T?> Function() call,
+  ProgressReadPolicy policy, {
+  Duration? timeout,
+  bool notFoundIsNull = false,
+}) async {
   Object? last;
   for (var attempt = 0; attempt < policy.attempts; attempt++) {
     if (attempt > 0) await Future<void>.delayed(policy.retryDelay);
     try {
-      return await lib.getProgress(itemId).timeout(policy.attemptTimeout);
+      final f = call();
+      return await (timeout == null ? f : f.timeout(timeout));
     } on ApiException catch (e) {
       last = e;
       // The generated client reports a dead socket, TLS fault or aborted
@@ -89,14 +109,14 @@ Future<PlayState?> readSavedProgress(
       // (A local check; stow_runner's isTransientStowError answers a similar
       // question. ARGY-335 is moving the shared classifier, join after both.)
       if (e.innerException == null) {
-        if (e.code == 404) return null;
-        if (e.code == 401 || e.code == 403) break;
+        if (e.code == 404 && notFoundIsNull) return null;
+        if (e.code == 401 || e.code == 403 || e.code == 404) break;
       }
     } catch (e) {
       last = e;
     }
   }
-  throw mapApiError(last ?? StateError('progress unreadable'));
+  throw mapApiError(last ?? StateError('read failed'));
 }
 
 /// The player's setup is keyed by item and by whether the saved position is
@@ -104,8 +124,14 @@ Future<PlayState?> readSavedProgress(
 /// up nor failed by a bad connection.
 typedef PlayerSetupKey = ({String itemId, bool needsProgress});
 
+/// Riverpod's own retry is off for this provider (`retry: null`). Its default
+/// re-runs a provider that throws an Exception up to 10 times over ~38 s, and
+/// holds the state at loading meanwhile, so the screen showed a spinner for the
+/// better part of a minute before its Retry button appeared, and the "brief
+/// retry" below became eleven passes. The reads here retry briefly themselves
+/// and then fail to the screen's error state. App-wide policy is ARGY-232's.
 final playerSetupProvider = FutureProvider.autoDispose
-    .family<PlayerSetup, PlayerSetupKey>((ref, key) async {
+    .family<PlayerSetup, PlayerSetupKey>(retry: (_, _) => null, (ref, key) async {
   final itemId = key.itemId;
   final policy = ref.read(progressReadPolicyProvider);
   final lib = ref.watch(libraryApiProvider);
@@ -123,11 +149,16 @@ final playerSetupProvider = FutureProvider.autoDispose
     return await _offlineSetup(ref, store, stowed, itemId);
   }
 
-  final item = await lib.getMediaItem(itemId);
+  final item = await _readBriefly(
+    () => lib.getMediaItem(itemId),
+    policy,
+    notFoundIsNull: true,
+  );
   if (item == null) throw const ApiFailure('Not found.', statusCode: 404);
 
   // Kick the rest off concurrently before awaiting any of them.
-  final playbackF = lib.getPlaybackInfo(itemId);
+  final playbackF = _readBriefly(() => lib.getPlaybackInfo(itemId), policy)
+    ..ignore();
   // A failed read is NOT "no history": it rejects, and the setup fails with it
   // (the screen shows its error state with Retry) rather than starting at 0:00
   // and writing over the viewer's real place (ARGY-334).
