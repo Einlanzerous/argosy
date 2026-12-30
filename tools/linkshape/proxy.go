@@ -63,8 +63,9 @@ func (p *Proxy) Config() *Config { return p.cfg.Load() }
 // SetConfig replaces the rules for every request from now on.
 func (p *Proxy) SetConfig(c *Config) { p.cfg.Store(c) }
 
-// Serve accepts on ln until Close. While the default mode is hang, new
-// connections are accepted and held open, unread and unanswered.
+// Serve accepts on ln until Close. While the default mode is hang and there
+// are no rules, new connections are accepted and held open, unread and
+// unanswered. With rules, requests are read and hang unless a rule matches.
 func (p *Proxy) Serve(ln net.Listener) error {
 	srv := &http.Server{Handler: p, ErrorLog: log.New(io.Discard, "", 0)}
 	go func() { <-p.done; _ = srv.Close() }()
@@ -101,7 +102,9 @@ func (g *gate) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !g.p.cfg.Load().Default.Hang {
+		// With rules in force the request must be read so first-match-wins
+		// holds; ServeHTTP hangs whatever no rule matches.
+		if cfg := g.p.cfg.Load(); !cfg.Default.Hang || len(cfg.Rules) > 0 {
 			return c, nil
 		}
 		g.p.hold(c)

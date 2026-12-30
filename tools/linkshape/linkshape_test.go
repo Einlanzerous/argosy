@@ -449,3 +449,23 @@ func TestRunRequiresTarget(t *testing.T) {
 		t.Fatal("a non-loopback control address must be refused")
 	}
 }
+
+// A hang default does not override per-path rules on a fresh connection:
+// everything hangs except what a rule matches.
+func TestHangDefaultWithRulesStillMatches(t *testing.T) {
+	up, _ := upstream(t)
+	_, addr, _ := startProxy(t, up, []string{"GET ^/api/v1/item$=status:503"}, "hang")
+	if code, _ := get(t, "http://"+addr+"/api/v1/item"); code != 503 {
+		t.Fatalf("rule lost to the hang default: %d", code)
+	}
+	c := &http.Client{Timeout: 500 * time.Millisecond, Transport: &http.Transport{DisableKeepAlives: true}}
+	resp, err := c.Get("http://" + addr + "/api/v1/progress")
+	if err == nil {
+		_ = resp.Body.Close()
+		t.Fatal("unmatched request should hang")
+	}
+	var ne net.Error
+	if !errors.As(err, &ne) || !ne.Timeout() {
+		t.Fatalf("want a timeout, got %v", err)
+	}
+}
