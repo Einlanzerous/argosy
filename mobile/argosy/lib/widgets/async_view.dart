@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_providers.dart';
+import '../features/auth/profile_scope.dart';
 import '../theme/argosy_colors.dart';
 
 /// Renders an [AsyncValue]: a centered brass spinner while loading, a friendly
 /// error panel (with an optional Retry) on failure, and [builder] on data.
 /// Centralizes the loading/error chrome so every async screen reads the same.
-class AsyncView<T> extends StatelessWidget {
+class AsyncView<T> extends ConsumerStatefulWidget {
   const AsyncView({
     super.key,
     required this.value,
@@ -28,14 +29,50 @@ class AsyncView<T> extends StatelessWidget {
   /// now refetch silently on app resume and on other devices' progress, and a
   /// phone that resumes offline would otherwise trade the page it was showing
   /// for "Couldn't load". A first load that fails still shows the error.
+  ///
+  /// Only within one profile. After a profile switch the previous data belongs
+  /// to someone else, so it is dropped: the spinner while the new load runs, and
+  /// the error panel if it fails (ARGY-342).
   final bool keepStale;
 
   @override
+  ConsumerState<AsyncView<T>> createState() => _AsyncViewState<T>();
+}
+
+class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
+  /// The settled data this view last accepted, and the profile epoch it first
+  /// saw it under. Data counts as current only for the epoch it first appeared
+  /// in: a value first seen under an old epoch never becomes current by this
+  /// view merely rebuilding under a new one, whatever order the parent and this
+  /// view rebuild in (both are paused while a route covers them).
+  AsyncValue<T>? _settled;
+  int? _settledAt;
+
+  @override
   Widget build(BuildContext context) {
+    final epoch = ref.watch(profileEpochProvider);
+    var value = widget.value;
+    if (value is AsyncData<T> && !value.isLoading) {
+      if (!identical(value, _settled)) {
+        _settled = value;
+        _settledAt = epoch;
+      }
+      // Data from before the switch, handed to us again: not this profile's.
+      if (_settledAt != epoch) value = AsyncLoading<T>();
+    } else if (_settledAt != epoch) {
+      // Drop what the previous profile left behind. A failure it carries is
+      // kept: it is this profile's, and it is what a first load shows while
+      // Riverpod retries.
+      value = value.isLoading && value.hasError
+          ? AsyncError<T>(value.error!, value.stackTrace!)
+          : value.unwrapPrevious();
+    }
+    final keepStale = widget.keepStale;
+    final onRetry = widget.onRetry;
     return value.when(
       skipLoadingOnReload: keepStale,
       skipError: keepStale,
-      data: builder,
+      data: widget.builder,
       loading: () => const Center(
         child: CircularProgressIndicator(color: ArgosyColors.accent),
       ),

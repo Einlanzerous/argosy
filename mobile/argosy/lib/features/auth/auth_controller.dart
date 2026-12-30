@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../player/player_providers.dart';
 import '../stow/stow_controller.dart';
+import 'profile_scope.dart';
 import 'profile_sync.dart';
 
 /// Where the session stands. [unknown] is the pre-bootstrap state used to hold
@@ -51,9 +52,12 @@ class AuthController extends Notifier<AuthStatus> {
     // re-pair; a transport error (server unreachable) keeps us optimistically
     // signed in so an offline launch isn't locked out.
     final token = store.token;
+    final generation = store.profileGeneration;
     try {
       final session = await ref.read(authApiProvider).getCurrentSession();
-      if (store.token == token) await store.setProfileId(session?.userId);
+      if (store.token == token && store.profileGeneration == generation) {
+        await store.setProfileId(session?.userId);
+      }
       state = AuthStatus.authenticated;
       // The server answered, so this is the first chance to hand over anything
       // watched while it couldn't be reached (ARGY-49) — a flight's worth of
@@ -162,6 +166,7 @@ class AuthController extends Notifier<AuthStatus> {
       }
       await ref.read(tokenStoreProvider).setToken(token);
       await ref.read(tokenStoreProvider).setProfileId(userId);
+      resetProfileScopedData(ref);
       if (userId == null) unawaited(_learnProfile());
       state = AuthStatus.authenticated;
     } catch (e) {
@@ -175,6 +180,7 @@ class AuthController extends Notifier<AuthStatus> {
   Future<void> adoptToken(String token) async {
     await ref.read(tokenStoreProvider).setToken(token);
     await ref.read(tokenStoreProvider).setProfileId(null);
+    resetProfileScopedData(ref);
     unawaited(_learnProfile());
     state = AuthStatus.authenticated;
   }
@@ -193,8 +199,9 @@ class AuthController extends Notifier<AuthStatus> {
   /// re-pairing. The device token is unchanged — only its profile binding moves.
   /// [password] is the account password, required by the server only when the
   /// target is an admin profile (so a viewer can't silently assume admin); pass
-  /// null for viewer targets. Callers refresh profile-keyed providers (home,
-  /// prefs, fleet, session) on success. Returns the refreshed session.
+  /// null for viewer targets. Profile-keyed providers (home, prefs, fleet,
+  /// session) are reset on success (see [resetProfileScopedData]). Returns the
+  /// refreshed session.
   Future<Session?> switchProfile({
     required String userId,
     String? password,
@@ -211,8 +218,14 @@ class AuthController extends Notifier<AuthStatus> {
     } catch (e) {
       throw mapSwitchProfileError(e);
     }
-    // Not if the device was signed out and re-paired while the request ran.
-    if (store.token == token) await store.setProfileId(userId);
+    // Signed out or re-paired while the request ran: the sign-out or pairing has
+    // already reset everything and stored its own profile, and this answer is
+    // about a token the device no longer holds. Resetting again would only
+    // throw away the new pairing's loads, and the id would label the wrong one.
+    if (store.token != token) return session;
+    await store.setProfileId(userId);
+    // Everything on screen was loaded as the previous profile (ARGY-342).
+    resetProfileScopedData(ref);
     return session;
   }
 
@@ -230,6 +243,7 @@ class AuthController extends Notifier<AuthStatus> {
   Future<void> signOut() async {
     await ref.read(tokenStoreProvider).clearToken();
     await ref.read(tokenStoreProvider).setProfileId(null);
+    resetProfileScopedData(ref);
     state = AuthStatus.unauthenticated;
   }
 

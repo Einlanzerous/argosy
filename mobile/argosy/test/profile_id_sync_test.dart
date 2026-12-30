@@ -30,7 +30,11 @@ class _Store extends TokenStore {
   @override
   Future<void> clearToken() async => _t = null;
   @override
-  Future<void> setProfileId(String? id) async => _p = id;
+  Future<void> setProfileId(String? id) async {
+    if (id == _p) return;
+    _p = id;
+    profileGeneration++;
+  }
 }
 
 Session _session(String user) => Session(

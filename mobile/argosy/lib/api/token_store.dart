@@ -83,9 +83,14 @@ class TokenStore {
     }
   }
 
+  /// Moves each time the remembered profile changes, so an answer to "who am
+  /// I?" that was asked before a change can tell it has been overtaken.
+  int profileGeneration = 0;
+
   Future<void> setProfileId(String? id) async {
     if (id == _profileId) return;
     _profileId = id;
+    profileGeneration++;
     if (id == null || id.isEmpty) {
       await _storage.delete(key: _kProfileId);
     } else {

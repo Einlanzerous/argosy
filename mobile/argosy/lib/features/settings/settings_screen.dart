@@ -12,7 +12,6 @@ import '../../util/format.dart';
 import '../../widgets/async_view.dart';
 import '../account/account_providers.dart';
 import '../auth/auth_controller.dart';
-import '../home/home_providers.dart';
 import '../stow/stow_controller.dart';
 import '../stow/stowed_item.dart';
 import 'app_info.dart';
@@ -611,14 +610,8 @@ class _ProfilePickerSheet extends ConsumerWidget {
       return;
     }
 
-    // Refresh everything keyed to the active profile: session/role, the fleet
-    // (whose device name now points to the new profile), prefs, and home layout.
-    ref.invalidate(currentSessionProvider);
-    ref.invalidate(accountProfilesProvider);
-    ref.invalidate(fleetDevicesProvider);
-    ref.invalidate(settingsControllerProvider);
-    ref.invalidate(homeDataProvider);
-
+    // Everything keyed to the active profile (session/role, fleet, prefs, home,
+    // details) was reset by switchProfile itself.
     navigator.pop();
     messenger.showSnackBar(SnackBar(content: Text('Switched to ${p.name}')));
   }
