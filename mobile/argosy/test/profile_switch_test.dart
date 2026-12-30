@@ -86,6 +86,18 @@ class _MemoryTokenStore extends TokenStore {
 
   @override
   Future<void> clearToken() async => _t = null;
+
+  String? _p;
+
+  @override
+  String? get profileId => _p;
+
+  @override
+  Future<void> setProfileId(String? id) async {
+    if (id == _p) return;
+    _p = id;
+    profileGeneration++;
+  }
 }
 
 class _Rig {
