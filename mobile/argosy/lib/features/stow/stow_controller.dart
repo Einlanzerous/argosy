@@ -253,9 +253,16 @@ final stowEngineProvider = Provider<StowEngine>((ref) {
 
 /// Resume positions recorded while the server was unreachable, waiting to be
 /// sent. Drained whenever a progress report succeeds, and once at startup.
-final offlineProgressQueueProvider = Provider<OfflineProgressQueue>(
-  (ref) => OfflineProgressQueue(),
-);
+///
+/// Each entry is stamped with the profile the device was acting as, and only the
+/// profile the server says is active gets its entries sent (ARGY-343).
+final offlineProgressQueueProvider = Provider<OfflineProgressQueue>((ref) {
+  return OfflineProgressQueue(
+    ownerOf: () => ref.read(tokenStoreProvider).profileId,
+    activeProfile: () async =>
+        (await ref.read(authApiProvider).getCurrentSession())?.userId,
+  );
+});
 
 /// Sends anything the device recorded offline. Called once after sign-in, so a
 /// flight's worth of watching lands without waiting for the next play.
