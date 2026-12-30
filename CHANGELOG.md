@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.41.0](https://github.com/Einlanzerous/argosy/compare/v0.40.1...v0.41.0) (2026-12-30)
+
+
+### Features
+
+* **mobile:** notice when the connection is back and reload what failed (ARGY-349) ([#341](https://github.com/Einlanzerous/argosy/issues/341)) ([8b2a05d](https://github.com/Einlanzerous/argosy/commit/8b2a05d471e824cea2c2a98064f7805972314b69))
+* **transcode:** optional quality levels that force a capped single-rung re-encode (ARGY-235) ([#336](https://github.com/Einlanzerous/argosy/issues/336)) ([ad1747b](https://github.com/Einlanzerous/argosy/commit/ad1747b96fde0a6ae30a98c717661dd8c7236d92))
+
+
+### Bug Fixes
+
+* **mobile:** limit how long a request may stay silent, and say when the server could not be reached (ARGY-348) ([#339](https://github.com/Einlanzerous/argosy/issues/339)) ([8ab3664](https://github.com/Einlanzerous/argosy/commit/8ab3664583d0afa7531ba17acd17589c3a4b3704))
+* **mobile:** no hidden re-tries on the four screens with a Retry button; Retry shows the loading state (ARGY-351) ([#342](https://github.com/Einlanzerous/argosy/issues/342)) ([1aea0bc](https://github.com/Einlanzerous/argosy/commit/1aea0bc3426d838dd633a39ed361d0bba71641b5))
+* **mobile:** open on a saved sign-in and check the session in the background (ARGY-350) ([#340](https://github.com/Einlanzerous/argosy/issues/340)) ([55da339](https://github.com/Einlanzerous/argosy/commit/55da339291c7ba78e92dc7a3be52fcf0491f0fd8))
+
 ## [0.40.1](https://github.com/Einlanzerous/argosy/compare/v0.40.0...v0.40.1) (2026-12-30)
 
 
