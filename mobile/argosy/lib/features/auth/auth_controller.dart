@@ -48,31 +48,52 @@ class AuthController extends Notifier<AuthStatus> {
       return;
     }
 
-    // Validate the restored token. A definitive 401 means it was revoked →
-    // re-pair; a transport error (server unreachable) keeps us optimistically
-    // signed in so an offline launch isn't locked out.
-    final token = store.token;
-    final generation = store.profileGeneration;
+    // Open the app on the saved sign-in at once and validate it in the
+    // background (ARGY-350). Waiting here held the splash for the whole request
+    // limit on a link that accepts and never answers.
+    state = AuthStatus.authenticated;
+    unawaited(_validateSession(store.token, store.profileGeneration));
+  }
+
+  /// Checks the restored token against the server, after the app has opened on
+  /// it. [token] and [generation] are what the device held when the check was
+  /// sent; the app is usable meanwhile, so either may have moved (sign-out, a
+  /// new pairing, an in-place profile switch) by the time the server answers.
+  ///
+  /// - An answer stores the profile it names, only if the token is still the
+  ///   one asked about **and** the remembered profile has not moved (a switch
+  ///   keeps the token, and its id is newer than this answer). It then hands
+  ///   over what was queued offline (ARGY-49, ARGY-331).
+  /// - A 401 means the token was revoked: sign out, but only if the device still
+  ///   holds that token. This guard is the token alone, because switching
+  ///   profile does not make a revoked token valid.
+  /// - Anything else (server unreachable, slow, 5xx) leaves the device signed
+  ///   in, as an offline launch always has.
+  ///
+  /// Never touches [state] except to sign out, so a late answer cannot undo a
+  /// sign-out that happened while it was pending.
+  Future<void> _validateSession(String? token, int generation) async {
+    final store = ref.read(tokenStoreProvider);
     try {
       final session = await ref.read(authApiProvider).getCurrentSession();
-      if (store.token == token && store.profileGeneration == generation) {
+      if (!ref.mounted || store.token != token) return;
+      if (store.profileGeneration == generation) {
         await store.setProfileId(session?.userId);
       }
-      state = AuthStatus.authenticated;
       // The server answered, so this is the first chance to hand over anything
-      // watched while it couldn't be reached (ARGY-49) — a flight's worth of
-      // resume positions lands here rather than waiting for the next play.
+      // watched while it couldn't be reached — a flight's worth of resume
+      // positions lands here rather than waiting for the next play.
       unawaited(flushOfflineProgress(ref));
-      unawaited(flushPlaybackEvents(ref)); // stall reports too (ARGY-331)
+      unawaited(flushPlaybackEvents(ref)); // stall reports too
     } on ApiException catch (e) {
-      if (e.code == 401) {
+      if (e.code == 401 && ref.mounted && store.token == token) {
         await store.clearToken();
-        state = AuthStatus.unauthenticated;
-      } else {
-        state = AuthStatus.authenticated;
+        if (ref.mounted && store.token == null) {
+          state = AuthStatus.unauthenticated;
+        }
       }
     } catch (_) {
-      state = AuthStatus.authenticated;
+      // Unreachable or malformed answer: stay signed in.
     }
   }
 
