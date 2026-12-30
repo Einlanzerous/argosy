@@ -226,7 +226,14 @@ class LinkHealth {
       answered = await probe();
     } catch (_) {}
     _probing = false;
-    if (_disposed || epoch != _epoch) return;
+    if (_disposed) return;
+    if (epoch != _epoch) {
+      // The address changed while this probe was out, and the link may have
+      // degraded at the new one meanwhile, when no probe could be scheduled
+      // because this one was still running.
+      _schedule();
+      return;
+    }
     // Doubles after every probe, whatever came of it.
     _wait = Duration(
       microseconds: math.min(_wait.inMicroseconds * 2, waits.max.inMicroseconds),

@@ -381,6 +381,32 @@ void main() {
       });
     });
 
+    test('a probe still out when the address changes does not strand a '
+        'degraded link', () {
+      fakeAsync((async) {
+        final gate = Completer<bool>();
+        var calls = 0;
+        final h = LinkHealth(
+          probe: () {
+            calls++;
+            return calls == 1 ? gate.future : Future.value(false);
+          },
+        )..attach(foreground: true);
+        h.report(_outcome(RequestClass.catalog, status: 503));
+        h.probeNow(); // out, and not answering
+        h.reset(); // new server address
+        h.report(_outcome(RequestClass.catalog, status: 503)); // degraded again
+        async.elapse(const Duration(seconds: 30));
+        expect(calls, 1, reason: 'one probe at a time');
+        gate.complete(true); // the old answer is for the old address: ignored
+        async.flushMicrotasks();
+        expect(h.state, LinkState.degraded);
+        async.elapse(const Duration(seconds: 2));
+        expect(calls, greaterThan(1), reason: 'something is scheduled');
+        h.dispose();
+      });
+    });
+
     test('dispose leaves no timer', () {
       fakeAsync((async) {
         final p = _Probe();
