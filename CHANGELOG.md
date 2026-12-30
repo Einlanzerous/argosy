@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.40.1](https://github.com/Einlanzerous/argosy/compare/v0.40.0...v0.40.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **mobile:** drop the previous profile's data on a profile switch (ARGY-342) ([#333](https://github.com/Einlanzerous/argosy/issues/333)) ([ff6654b](https://github.com/Einlanzerous/argosy/commit/ff6654b7c5166877c3420daa2a5de96f3d4ba5c2))
+* **mobile:** send offline progress only as the profile it was recorded under (ARGY-343) ([#334](https://github.com/Einlanzerous/argosy/issues/334)) ([e77d91b](https://github.com/Einlanzerous/argosy/commit/e77d91b73452229be9176a19833937d46e22491c))
+* **player:** Retry on a stowed title reopens the local file (ARGY-336) ([#332](https://github.com/Einlanzerous/argosy/issues/332)) ([3481817](https://github.com/Einlanzerous/argosy/commit/34818175bd3eafde2e99103ed6773f335f38f4ee))
+
 ## [0.40.0](https://github.com/Einlanzerous/argosy/compare/v0.39.1...v0.40.0) (2026-12-30)
 
 
