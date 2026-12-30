@@ -33,16 +33,24 @@ class TokenStore {
   static const _kToken = 'argosy.deviceToken';
   static const _kBaseUrl = 'argosy.baseUrl';
   static const _kInstallId = 'argosy.installId';
+  static const _kProfileId = 'argosy.profileId';
 
   String? _token;
   String? _baseUrl;
   String? _installId;
+  String? _profileId;
 
   /// Current device token, or null when signed out. Synchronous (cached).
   String? get token => _token;
 
   /// Household server base URL (scheme + host[:port], no `/api/v1`), or null.
   String? get baseUrl => _baseUrl;
+
+  /// The profile this device last knew itself to be acting as (ARGY-343), or
+  /// null when it has not learned one. The server decides; this is what the
+  /// device knows while it cannot ask, e.g. to say whose offline progress an
+  /// entry is.
+  String? get profileId => _profileId;
 
   bool get hasToken => _token != null && _token!.isNotEmpty;
 
@@ -51,6 +59,7 @@ class TokenStore {
     _token = await _storage.read(key: _kToken);
     _baseUrl = await _storage.read(key: _kBaseUrl);
     _installId = await _storage.read(key: _kInstallId);
+    _profileId = await _storage.read(key: _kProfileId);
   }
 
   /// A stable per-install id, minted once and persisted across re-pairs (and
@@ -71,6 +80,16 @@ class TokenStore {
       await _storage.delete(key: _kToken);
     } else {
       await _storage.write(key: _kToken, value: token);
+    }
+  }
+
+  Future<void> setProfileId(String? id) async {
+    if (id == _profileId) return;
+    _profileId = id;
+    if (id == null || id.isEmpty) {
+      await _storage.delete(key: _kProfileId);
+    } else {
+      await _storage.write(key: _kProfileId, value: id);
     }
   }
 

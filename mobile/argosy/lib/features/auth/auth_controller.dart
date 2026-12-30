@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../player/player_providers.dart';
 import '../stow/stow_controller.dart';
+import 'profile_sync.dart';
 
 /// Where the session stands. [unknown] is the pre-bootstrap state used to hold
 /// on the splash while we restore + validate a saved device token.
@@ -49,8 +50,10 @@ class AuthController extends Notifier<AuthStatus> {
     // Validate the restored token. A definitive 401 means it was revoked →
     // re-pair; a transport error (server unreachable) keeps us optimistically
     // signed in so an offline launch isn't locked out.
+    final token = store.token;
     try {
-      await ref.read(authApiProvider).getCurrentSession();
+      final session = await ref.read(authApiProvider).getCurrentSession();
+      if (store.token == token) await store.setProfileId(session?.userId);
       state = AuthStatus.authenticated;
       // The server answered, so this is the first chance to hand over anything
       // watched while it couldn't be reached (ARGY-49) — a flight's worth of
@@ -158,6 +161,8 @@ class AuthController extends Notifier<AuthStatus> {
         throw const ApiFailure('Pairing succeeded but returned no token.');
       }
       await ref.read(tokenStoreProvider).setToken(token);
+      await ref.read(tokenStoreProvider).setProfileId(userId);
+      if (userId == null) unawaited(_learnProfile());
       state = AuthStatus.authenticated;
     } catch (e) {
       throw mapCredentialError(e);
@@ -169,7 +174,19 @@ class AuthController extends Notifier<AuthStatus> {
   /// The token is already valid, so we just persist it and open the gate.
   Future<void> adoptToken(String token) async {
     await ref.read(tokenStoreProvider).setToken(token);
+    await ref.read(tokenStoreProvider).setProfileId(null);
+    unawaited(_learnProfile());
     state = AuthStatus.authenticated;
+  }
+
+  /// Asks the server which profile this device is now, and remembers it, so
+  /// progress recorded offline can say whose it is (ARGY-343). Best-effort: an
+  /// unreachable server leaves it unknown, and the queue then adopts such
+  /// entries for the profile it finds active.
+  Future<void> _learnProfile() async {
+    try {
+      await fetchAndStoreProfile(ref);
+    } catch (_) {}
   }
 
   /// In-place profile switch (ARGY-85): re-point THIS device to [userId] without
@@ -182,8 +199,11 @@ class AuthController extends Notifier<AuthStatus> {
     required String userId,
     String? password,
   }) async {
+    final Session? session;
+    final store = ref.read(tokenStoreProvider);
+    final token = store.token;
     try {
-      return await ref
+      session = await ref
           .read(authApiProvider)
           .switchDeviceProfile(
             DeviceSwitchRequest(userId: userId, password: password),
@@ -191,6 +211,9 @@ class AuthController extends Notifier<AuthStatus> {
     } catch (e) {
       throw mapSwitchProfileError(e);
     }
+    // Not if the device was signed out and re-paired while the request ran.
+    if (store.token == token) await store.setProfileId(userId);
+    return session;
   }
 
   /// A wrong admin password answers 403, never 401 (a 401 would sign the device
@@ -206,6 +229,7 @@ class AuthController extends Notifier<AuthStatus> {
   /// Sign out / re-pair. Keeps the server address (only the token is cleared).
   Future<void> signOut() async {
     await ref.read(tokenStoreProvider).clearToken();
+    await ref.read(tokenStoreProvider).setProfileId(null);
     state = AuthStatus.unauthenticated;
   }
 

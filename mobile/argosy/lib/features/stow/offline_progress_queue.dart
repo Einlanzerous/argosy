@@ -14,9 +14,16 @@ class _PendingProgress {
     required this.durationSeconds,
     required this.at,
     required this.watched,
+    this.owner,
   });
 
   final String itemId;
+
+  /// The profile this position was recorded under (ARGY-343), or null when it
+  /// is not known: an entry written before owners were recorded, or one queued
+  /// before this device had learned its profile. A null owner is adopted by the
+  /// profile that is active the next time the queue can reach the server.
+  String? owner;
   final double positionSeconds;
   final double? durationSeconds;
   final DateTime at;
@@ -31,8 +38,29 @@ class _PendingProgress {
   /// A new object (a newer position) starts false again.
   bool positionSent = false;
 
+  /// One entry from two for the same owner and item: the furthest position, a
+  /// finished mark if either has one. The position counts as already sent only
+  /// if the entry that supplied it was sent (or, at the same point, either was).
+  static _PendingProgress merge(_PendingProgress a, _PendingProgress b) {
+    final lead = a.positionSeconds == b.positionSeconds
+        ? (a.positionSent ? a : b)
+        : (a.positionSeconds > b.positionSeconds ? a : b);
+    final other = identical(lead, a) ? b : a;
+    return _PendingProgress(
+      itemId: lead.itemId,
+      owner: lead.owner ?? other.owner,
+      positionSeconds: lead.positionSeconds,
+      durationSeconds: lead.durationSeconds ?? other.durationSeconds,
+      at: a.at.isAfter(b.at) ? a.at : b.at,
+      watched: a.watched || b.watched,
+    )..positionSent =
+        lead.positionSent ||
+        (a.positionSeconds == b.positionSeconds && other.positionSent);
+  }
+
   Map<String, dynamic> toJson() => {
     'itemId': itemId,
+    'owner': owner,
     'positionSeconds': positionSeconds,
     'durationSeconds': durationSeconds,
     'at': at.toIso8601String(),
@@ -47,6 +75,7 @@ class _PendingProgress {
         durationSeconds: (json['durationSeconds'] as num?)?.toDouble(),
         at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.now(),
         watched: json['watched'] as bool? ?? false,
+        owner: json['owner'] as String?,
       )..positionSent = json['positionSent'] as bool? ?? false;
 }
 
@@ -62,11 +91,24 @@ class _PendingProgress {
 /// One entry per item, holding the furthest point reached: intermediate
 /// positions from a single sitting are not interesting, only where you stopped.
 class OfflineProgressQueue {
-  OfflineProgressQueue({File? file}) : _fileOverride = file;
+  OfflineProgressQueue({File? file, this.ownerOf, this.activeProfile})
+    : _fileOverride = file;
+
+  /// The profile this device is acting as, read synchronously from what it last
+  /// learned (a position is queued exactly when the server cannot be asked).
+  final String? Function()? ownerOf;
+
+  /// Asks the server which profile is active now; throws when it cannot say.
+  /// Null means no ownership checking, so everything queued is sent.
+  final Future<String?> Function()? activeProfile;
 
   final File? _fileOverride;
   File? _file;
+
+  /// Keyed by owner and item, so the same item can wait under two profiles.
   Map<String, _PendingProgress>? _pending;
+
+  static String _key(String? owner, String itemId) => '${owner ?? ''}|$itemId';
 
   Future<File> _ensureFile() async {
     final cached = _file;
@@ -93,7 +135,7 @@ class OfflineProgressQueue {
       final entries = decoded
           .map((e) => _PendingProgress.fromJson(e as Map<String, dynamic>))
           .toList();
-      _pending = {for (final e in entries) e.itemId: e};
+      _pending = {for (final e in entries) _key(e.owner, e.itemId): e};
     } catch (_) {
       _pending = {};
     }
@@ -115,14 +157,18 @@ class OfflineProgressQueue {
     bool watched = false,
   }) async {
     await _load();
-    final existing = _pending![itemId];
+    final owner = ownerOf?.call();
+    final key = _key(owner, itemId);
+    _takeOverUnowned(owner, itemId);
+    final existing = _pending![key];
     if (existing != null &&
         existing.positionSeconds > positionSeconds &&
         !watched) {
       return;
     }
-    _pending![itemId] = _PendingProgress(
+    _pending![key] = _PendingProgress(
       itemId: itemId,
+      owner: owner,
       positionSeconds: positionSeconds,
       durationSeconds: durationSeconds,
       at: DateTime.now(),
@@ -147,14 +193,20 @@ class OfflineProgressQueue {
     required double positionSeconds,
   }) async {
     await _load();
-    final existing = _pending![itemId];
-    if (existing == null || existing.positionSeconds > positionSeconds) return;
+    final owner = ownerOf?.call();
+    final key = _key(owner, itemId);
+    _takeOverUnowned(owner, itemId);
+    final existing = _pending![key];
+    if (existing == null || existing.positionSeconds > positionSeconds) {
+      return;
+    }
 
     if (!existing.watched) {
-      _pending!.remove(itemId);
+      _pending!.remove(key);
     } else {
-      _pending![itemId] = _PendingProgress(
+      _pending![key] = _PendingProgress(
         itemId: itemId,
+        owner: owner,
         positionSeconds: positionSeconds,
         durationSeconds: existing.durationSeconds,
         at: existing.at,
@@ -192,9 +244,32 @@ class OfflineProgressQueue {
     await _load();
     if (_pending!.isEmpty) return 0;
 
-    var sent = 0;
+    // Only the profile the server says is active may be written as (ARGY-343):
+    // the token stays the same across an in-place switch, so a position queued
+    // as one profile would otherwise land on whoever is signed in when the link
+    // returns. The rest wait for their profile. Asking is skipped when nothing
+    // is queued, so the usual drain after a heartbeat costs nothing.
+    String? active;
+    final ask = activeProfile;
     var changed = false;
+    if (ask != null) {
+      try {
+        active = await ask();
+      } catch (_) {
+        return 0; // Cannot say who is active, so send nothing.
+      }
+      if (active == null) return 0;
+      changed = _adoptUnowned(active);
+    }
+    // The profile this drain runs as; if the device's own idea of it moves
+    // (an in-place switch) the rest waits for the next drain.
+    final startedAs = ownerOf?.call();
+
+    var sent = 0;
     for (final entry in _pending!.values.toList()) {
+      if (ask != null && entry.owner != active) continue;
+      if (ownerOf?.call() != startedAs) break;
+      final key = _key(entry.owner, entry.itemId);
       try {
         if (!entry.positionSent) {
           await api.reportProgress(
@@ -210,16 +285,16 @@ class OfflineProgressQueue {
         if (entry.watched) {
           await api.setWatched(entry.itemId, WatchedUpdate(watched: true));
         }
-        if (identical(_pending![entry.itemId], entry)) {
-          _pending!.remove(entry.itemId);
+        if (identical(_pending![key], entry)) {
+          _pending!.remove(key);
           changed = true;
         }
         sent++;
       } on ApiException catch (e) {
         final verdict = _verdict(e);
         if (verdict == _Verdict.drop) {
-          if (identical(_pending![entry.itemId], entry)) {
-            _pending!.remove(entry.itemId);
+          if (identical(_pending![key], entry)) {
+            _pending!.remove(key);
             changed = true;
           }
         } else if (verdict == _Verdict.stop) {
@@ -231,6 +306,34 @@ class OfflineProgressQueue {
     }
     if (changed) await _persist();
     return sent;
+  }
+
+  /// Entries with no recorded owner (written before owners existed, or queued
+  /// before this device knew its profile) belong to [active]: the profile that
+  /// is active the first time the queue reaches the server, which is where they
+  /// would have gone before owners were recorded. Returns whether any moved.
+  bool _adoptUnowned(String active) {
+    var moved = false;
+    for (final entry in _pending!.values.toList()) {
+      if (entry.owner != null) continue;
+      _takeOverUnowned(active, entry.itemId);
+      moved = true;
+    }
+    return moved;
+  }
+
+  /// An entry with no owner for [itemId] becomes [owner]'s, merged with any
+  /// entry that owner already has for the item. Used wherever a position for
+  /// the current owner is recorded or settled, so a legacy entry cannot sit
+  /// behind it and later be sent over a newer position.
+  void _takeOverUnowned(String? owner, String itemId) {
+    if (owner == null) return;
+    final unowned = _pending!.remove(_key(null, itemId));
+    if (unowned == null) return;
+    unowned.owner = owner;
+    final key = _key(owner, itemId);
+    final clash = _pending![key];
+    _pending![key] = clash == null ? unowned : _PendingProgress.merge(clash, unowned);
   }
 
   static _Verdict _verdict(ApiException e) {

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../platform/device_capabilities.dart';
 import '../../util/format.dart';
+import '../auth/profile_sync.dart';
 import 'offline_progress_queue.dart';
 import 'stow_runner.dart';
 import 'stow_service.dart';
@@ -253,9 +254,17 @@ final stowEngineProvider = Provider<StowEngine>((ref) {
 
 /// Resume positions recorded while the server was unreachable, waiting to be
 /// sent. Drained whenever a progress report succeeds, and once at startup.
-final offlineProgressQueueProvider = Provider<OfflineProgressQueue>(
-  (ref) => OfflineProgressQueue(),
-);
+///
+/// Each entry is stamped with the profile the device was acting as, and only the
+/// profile the server says is active gets its entries sent (ARGY-343).
+final offlineProgressQueueProvider = Provider<OfflineProgressQueue>((ref) {
+  return OfflineProgressQueue(
+    ownerOf: () => ref.read(tokenStoreProvider).profileId,
+    // Storing the answer keeps new entries from keeping a profile the server
+    // has since moved this device off.
+    activeProfile: () => fetchAndStoreProfile(ref),
+  );
+});
 
 /// Sends anything the device recorded offline. Called once after sign-in, so a
 /// flight's worth of watching lands without waiting for the next play.
