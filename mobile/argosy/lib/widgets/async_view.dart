@@ -85,15 +85,33 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
       skipLoadingOnReload: keepStale,
       skipError: keepStale,
       data: widget.builder,
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: ArgosyColors.accent),
-      ),
-      error: (err, _) => _ErrorPanel(
-        message: _errorMessage(err),
-        onRetry: onRetry,
-      ),
+      loading: () => const _Spinner(),
+      // A load is in flight (1) that Riverpod did not start by itself (2): the
+      // panel gives way to the spinner until that attempt ends, so a tap on
+      // Retry, or a reload the app starts after the link returns, shows
+      // something at once. Tests 1 and 2 read the incoming value on purpose: for
+      // a view that has not shown data the staleness step above builds a plain
+      // AsyncError, which is never loading. Test 3 is this branch itself, the
+      // panel being what would render, not `hasValue`: a Library whose load for
+      // a new filter failed still holds the old grid as its value but shows the
+      // panel (ARGY-351).
+      error: (err, _) => widget.value.isLoading && !widget.value.retrying
+          ? const _Spinner()
+          : _ErrorPanel(
+              message: _errorMessage(err),
+              onRetry: onRetry,
+            ),
     );
   }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+        child: CircularProgressIndicator(color: ArgosyColors.accent),
+      );
 }
 
 /// The panel's line for [err]. A failure the API layer already worded keeps its
