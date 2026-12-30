@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:argosy/api/api_providers.dart';
 import 'package:argosy/api/token_store.dart';
 import 'package:argosy/features/auth/auth_controller.dart';
+import 'package:argosy/features/auth/profile_scope.dart';
 import 'package:argosy/features/browse/media_card.dart';
 import 'package:argosy/features/detail/detail_providers.dart';
 import 'package:argosy/features/detail/movie_detail_screen.dart';
@@ -16,6 +17,7 @@ import 'package:argosy/features/home/home_providers.dart';
 import 'package:argosy/features/home/home_screen.dart';
 import 'package:argosy/features/home/tv/tv_home_screen.dart';
 import 'package:argosy/theme/argosy_theme.dart';
+import 'package:argosy/widgets/async_view.dart';
 import 'package:argosy_api/api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -363,4 +365,203 @@ void main() {
       );
     }
   }
+
+  // In the app Home and any open detail page sit under Settings on the root
+  // navigator, so the real switch happens while they are covered. Riverpod
+  // pauses a consumer's subscriptions while its TickerMode is off, so the data
+  // watch and AsyncView's epoch watch both catch up only when Settings closes.
+  final covered = <String, Widget Function()>{
+    'phone Home': () => const HomeScreen(),
+    'TV Home': () => const TvHomeScreen(),
+  };
+  for (final MapEntry(key: name, value: make) in covered.entries) {
+    for (final mode in ['pending', 'failing', 'finished']) {
+      for (final viaSignOut in [false, true]) {
+        testWidgets(
+          '$name covered by an opaque route: '
+          '${viaSignOut ? 'sign-out and re-pair' : 'switch'}, reload $mode, '
+          'no old row from the pop on',
+          (tester) async {
+            tester.view.physicalSize = const Size(1920, 1080);
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.reset);
+            final server = _Server();
+            final navKey = GlobalKey<NavigatorState>();
+            await tester.pumpWidget(
+              ProviderScope(
+                retry: (_, _) => null,
+                overrides: [
+                  tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+                  authApiProvider.overrideWithValue(_FakeAuthApi()),
+                  homeDataProvider.overrideWith((ref) => server.load()),
+                ],
+                child: MaterialApp(
+                  navigatorKey: navKey,
+                  theme: buildArgosyTheme(),
+                  home: make(),
+                ),
+              ),
+            );
+            await _settle(tester);
+            expect(find.text('Alice hero'), findsOneWidget);
+            final c = ProviderScope.containerOf(
+              tester.element(find.byType(MaterialApp)),
+            );
+
+            // Settings, opaque, transition finished: Home is now offstage.
+            unawaited(
+              navKey.currentState!.push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const Scaffold(body: Text('Settings')),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.text('Settings'), findsOneWidget);
+
+            final gate = Completer<void>();
+            if (mode == 'pending') server.gates.add(gate);
+            server.fail = mode == 'failing';
+            server.who = 'Bob';
+            final auth = c.read(authControllerProvider.notifier);
+            if (viaSignOut) {
+              await auth.signOut();
+              await auth.adoptToken('t');
+            } else {
+              await auth.switchProfile(userId: 'bob');
+            }
+            if (mode == 'finished') {
+              // Something reads Home while it is covered (a Beacon refresh, a
+              // listener) and the new load completes before the pop.
+              c.listen(homeDataProvider, (_, _) {});
+              await tester.pump();
+              await tester.pump();
+            }
+
+            navKey.currentState!.pop();
+            // Every frame of the pop transition and after.
+            for (var i = 0; i < 40; i++) {
+              await tester.pump(const Duration(milliseconds: 16));
+              _noAlice();
+            }
+            if (mode == 'pending') {
+              expect(find.byType(CircularProgressIndicator), findsOneWidget);
+              gate.complete();
+              await _settle(tester);
+              expect(find.text('Bob hero'), findsOneWidget);
+            } else if (mode == 'failing') {
+              expect(find.text('offline'), findsOneWidget);
+            } else {
+              expect(find.text('Bob hero'), findsOneWidget);
+            }
+            _noAlice();
+          },
+        );
+      }
+    }
+  }
+
+  for (final fail in [false, true]) {
+    testWidgets(
+      'phone movie detail covered by an opaque route: switch, reload '
+      '${fail ? 'failing' : 'pending'}, no old data from the pop on',
+      (tester) async {
+        var who = 'Alice';
+        var failing = false;
+        final gate = Completer<void>();
+        var hold = false;
+        final navKey = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          ProviderScope(
+            retry: (_, _) => null,
+            overrides: [
+              tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+              authApiProvider.overrideWithValue(_FakeAuthApi()),
+              movieDetailProvider('m1').overrideWith((ref) async {
+                final as = who;
+                if (hold) await gate.future;
+                if (failing) throw const ApiFailure('offline');
+                return (
+                  detail: MediaItemDetail(
+                    id: 'm1',
+                    kind: 'movie',
+                    title: '$as film',
+                    filePath: 'films/x.mkv',
+                    reviewRequired: false,
+                  ),
+                  progress: PlayState(
+                    positionSeconds: 600,
+                    durationSeconds: 6000,
+                    watched: false,
+                  ),
+                );
+              }),
+            ],
+            child: MaterialApp(
+              navigatorKey: navKey,
+              theme: buildArgosyTheme(),
+              home: const MovieDetailScreen(itemId: 'm1'),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(find.text('Alice film'), findsWidgets);
+        final c = ProviderScope.containerOf(
+          tester.element(find.byType(MaterialApp)),
+        );
+        unawaited(
+          navKey.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('Settings')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        who = 'Bob';
+        hold = !fail;
+        failing = fail;
+        await c
+            .read(authControllerProvider.notifier)
+            .switchProfile(userId: 'bob');
+        navKey.currentState!.pop();
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          _noAlice();
+        }
+        if (fail) {
+          expect(find.text('offline'), findsOneWidget);
+        } else {
+          gate.complete();
+          await _settle(tester);
+          expect(find.text('Bob film'), findsWidgets);
+        }
+        _noAlice();
+      },
+    );
+  }
+
+  // AsyncView on its own: the epoch moves but the value it is handed does not
+  // (its parent has not rebuilt yet). The old data must not be shown as current.
+  testWidgets('AsyncView: an epoch bump without a new value hides old data', (
+    tester,
+  ) async {
+    const old = AsyncData<String>('Alice rows');
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: AsyncView<String>(
+            value: old,
+            keepStale: true,
+            builder: Text.new,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Alice rows'), findsOneWidget);
+    final c = ProviderScope.containerOf(tester.element(find.byType(AsyncView<String>)));
+    c.read(profileEpochProvider.notifier).bump();
+    await tester.pump();
+    expect(find.text('Alice rows'), findsNothing);
+  });
 }

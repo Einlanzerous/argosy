@@ -40,8 +40,12 @@ class AsyncView<T> extends ConsumerStatefulWidget {
 }
 
 class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
-  /// The profile epoch at which this view last had settled data to show. A
-  /// previous value is only kept while that is still the current epoch.
+  /// The settled data this view last accepted, and the profile epoch it first
+  /// saw it under. Data counts as current only for the epoch it first appeared
+  /// in: a value first seen under an old epoch never becomes current by this
+  /// view merely rebuilding under a new one, whatever order the parent and this
+  /// view rebuild in (both are paused while a route covers them).
+  AsyncValue<T>? _settled;
   int? _settledAt;
 
   @override
@@ -49,7 +53,12 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
     final epoch = ref.watch(profileEpochProvider);
     var value = widget.value;
     if (value is AsyncData<T> && !value.isLoading) {
-      _settledAt = epoch;
+      if (!identical(value, _settled)) {
+        _settled = value;
+        _settledAt = epoch;
+      }
+      // Data from before the switch, handed to us again: not this profile's.
+      if (_settledAt != epoch) value = AsyncLoading<T>();
     } else if (_settledAt != epoch) {
       // Drop what the previous profile left behind. A failure it carries is
       // kept: it is this profile's, and it is what a first load shows while

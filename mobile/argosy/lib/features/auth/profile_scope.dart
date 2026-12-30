@@ -5,6 +5,7 @@ import '../beacon/beacon_providers.dart';
 import '../detail/detail_providers.dart';
 import '../home/home_providers.dart';
 import '../library/library_controller.dart';
+import '../player/player_providers.dart';
 import '../search/search_providers.dart';
 import '../settings/settings_controller.dart';
 
@@ -41,6 +42,7 @@ void resetProfileScopedData(Ref ref) {
   ref.invalidate(libraryResultsProvider);
   ref.invalidate(libraryFacetsProvider);
   ref.invalidate(searchResultsProvider);
+  ref.invalidate(playerSetupProvider);
   ref.invalidate(settingsControllerProvider);
   ref.invalidate(currentSessionProvider);
   ref.invalidate(accountProfilesProvider);

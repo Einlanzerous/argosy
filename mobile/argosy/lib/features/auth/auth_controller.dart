@@ -179,8 +179,9 @@ class AuthController extends Notifier<AuthStatus> {
   /// re-pairing. The device token is unchanged — only its profile binding moves.
   /// [password] is the account password, required by the server only when the
   /// target is an admin profile (so a viewer can't silently assume admin); pass
-  /// null for viewer targets. Profile-keyed providers (home,
-  /// prefs, fleet, session) are reset on success (see [resetProfileScopedData]). Returns the refreshed session.
+  /// null for viewer targets. Profile-keyed providers (home, prefs, fleet,
+  /// session) are reset on success (see [resetProfileScopedData]). Returns the
+  /// refreshed session.
   Future<Session?> switchProfile({
     required String userId,
     String? password,
