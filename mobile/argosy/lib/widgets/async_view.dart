@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_providers.dart';
+import '../api/link_health.dart';
 import '../api/transient_error.dart';
 import '../features/auth/profile_scope.dart';
 import '../theme/argosy_colors.dart';
@@ -70,7 +71,16 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
           : value.unwrapPrevious();
     }
     final keepStale = widget.keepStale;
-    final onRetry = widget.onRetry;
+    final retry = widget.onRetry;
+    // A tap on Retry also probes the link at once when it is degraded
+    // (ARGY-349), so the app does not wait out the probe timer for a user who
+    // is looking at the panel.
+    final onRetry = retry == null
+        ? null
+        : () {
+            ref.read(linkHealthProvider).probeNow();
+            retry();
+          };
     return value.when(
       skipLoadingOnReload: keepStale,
       skipError: keepStale,

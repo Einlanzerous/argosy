@@ -28,8 +28,8 @@ class RequestSilenceException extends http.RequestAbortedException {
 }
 
 /// How a request that went through [SilenceLimitClient] ended. Delivered once
-/// per limited request, to [SilenceLimitClient.onOutcome] (the hook ARGY-349
-/// uses to notice that the connection is not working; nothing consumes it yet).
+/// per limited request, to [SilenceLimitClient.onOutcome] (the hook `LinkHealth`
+/// uses to notice that the connection is not working, ARGY-349).
 class RequestOutcome {
   const RequestOutcome({
     required this.method,

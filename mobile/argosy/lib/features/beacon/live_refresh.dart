@@ -65,6 +65,18 @@ class LiveRefresh {
     _throttled();
   }
 
+  /// The connection came back (ARGY-349). Reloads at once, not through the
+  /// throttle: the throttle drops a call when a refresh *started* in the last
+  /// few seconds, even one that has already failed, and a recovery lost that way
+  /// leaves the panel up with nothing scheduled. It still records the time, so
+  /// a resume or reconnect right after it is dropped as a duplicate.
+  void onLinkRecovered() {
+    if (_disposed) return;
+    _timer?.cancel();
+    _timer = null;
+    _run();
+  }
+
   void _throttled() {
     if (_disposed) return;
     final last = _last;

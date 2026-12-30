@@ -74,4 +74,27 @@ void main() {
       expect(refreshes, 0);
     });
   });
+
+  test('a recovery reloads at once, inside the throttle, and absorbs a debounce',
+      () {
+    fakeAsync((async) {
+      final live = make(async);
+      live.onResumed(); // a refresh starts (and may already have failed)
+      expect(refreshes, 1);
+      async.elapse(const Duration(seconds: 1));
+      live.onForeignEvent();
+      live.onLinkRecovered();
+      expect(refreshes, 2);
+      async.elapse(const Duration(seconds: 3));
+      expect(refreshes, 2); // the debounced one was cancelled
+      // And it counts as a refresh for the throttle.
+      live.onResumed();
+      live.onStreamOpened();
+      live.onStreamOpened();
+      expect(refreshes, 2);
+      live.dispose();
+      live.onLinkRecovered();
+      expect(refreshes, 2);
+    });
+  });
 }

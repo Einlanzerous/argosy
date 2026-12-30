@@ -4,17 +4,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 
 import '../../api/api_providers.dart';
+import '../../api/transient_error.dart';
 import '../../router/app_router.dart';
+import '../auth/profile_scope.dart';
 
 /// A movie's detail plus its saved play state (for Resume vs Play).
 typedef MovieDetailData = ({MediaItemDetail detail, PlayState? progress});
 
+/// The last saved position each film page read, by profile and item, so a
+/// reload in which only the progress call fails keeps Resume instead of turning
+/// it into Play (ARGY-349). The key carries the profile epoch, which moves on
+/// every profile switch, so one profile's position is never shown as another's.
+final _lastProgressProvider = Provider<Map<String, PlayState>>((ref) => {});
+
 final movieDetailProvider =
     FutureProvider.autoDispose.family<MovieDetailData, String>((ref, id) async {
   final api = ref.watch(libraryApiProvider);
+  final known = ref.read(_lastProgressProvider);
+  final key = '${ref.read(profileEpochProvider)}/$id';
   final detail = await api.getMediaItem(id);
   if (detail == null) throw const ApiFailure('Not found.', statusCode: 404);
-  final progress = await api.getProgress(id).then<PlayState?>((p) => p).catchError((_) => null);
+  PlayState? progress;
+  try {
+    progress = await api.getProgress(id);
+    if (progress == null) {
+      known.remove(key);
+    } else {
+      known[key] = progress;
+    }
+  } catch (e) {
+    // A failure to reach the server says nothing about the position, so the
+    // last one read stays. Any other answer, a 404 for "never played" among
+    // them, is the server's word and the page shows no progress.
+    if (isTransientError(e)) {
+      progress = known[key];
+    } else {
+      known.remove(key);
+    }
+  }
   return (detail: detail, progress: progress);
 });
 
