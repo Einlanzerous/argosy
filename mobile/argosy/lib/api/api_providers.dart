@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/io_client.dart';
 
 import 'client_identity.dart';
+import 'link_health.dart';
 import 'request_limits.dart';
 import 'silence_limit_client.dart';
 import 'stream_urls.dart';
@@ -61,6 +62,8 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   final httpClient = SilenceLimitClient(
     IOClient(HttpClient()..connectionTimeout = _connectTimeout),
     ref.watch(requestLimitsProvider),
+    // Read, not watched: the link state outlives a rebuilt client (ARGY-349).
+    onOutcome: ref.read(linkHealthProvider).report,
   );
   ref.onDispose(httpClient.close);
   return ApiClient(basePath: basePath, authentication: auth)

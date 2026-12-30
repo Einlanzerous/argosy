@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
+import '../../api/link_health.dart';
 import '../../api/stream_urls.dart';
 import '../auth/auth_controller.dart';
 import '../detail/detail_providers.dart';
 import '../home/home_providers.dart';
+import '../library/library_controller.dart';
+import '../player/player_providers.dart';
+import '../stow/stow_controller.dart';
 import 'beacon_client.dart';
 import 'live_refresh.dart';
 
@@ -72,13 +78,58 @@ final beaconSyncProvider = Provider<void>((ref) {
     live.onForeignEvent();
   });
   ref.onDispose(sub.cancel);
-  final opened = client.opened.listen((_) => live.onStreamOpened());
+
+  // Link health (ARGY-349): probing is allowed only while this glue exists,
+  // that is while signed in, and it stops with it. The same object outlives the
+  // glue and the API client; it is only told when it may run.
+  final health = ref.read(linkHealthProvider);
+  health.attach(foreground: _inForeground());
+  ref.onDispose(health.detach);
+  final recovery = health.changes.listen((s) {
+    if (s != LinkState.ok) return;
+    // The connection is back: reload at once what a failed request left on a
+    // panel, and send what was queued meanwhile.
+    live.onLinkRecovered();
+    // Only a Library that holds an error. A grid on screen is never reloaded
+    // (Library has no keepStale, so a failed reload would replace it with the
+    // panel), and a Library that is not alive is not created.
+    if (ref.exists(libraryResultsProvider) &&
+        ref.read(libraryResultsProvider).hasError) {
+      ref.invalidate(libraryResultsProvider);
+    }
+    // A launch on a dead link leaves this null for the session, and every one
+    // of this device's own heartbeats would then look foreign.
+    final self = ref.read(selfDeviceIdProvider);
+    if (!self.isLoading && self.value == null) {
+      ref.invalidate(selfDeviceIdProvider);
+    }
+    unawaited(flushOfflineProgress(ref));
+    unawaited(flushPlaybackEvents(ref));
+  });
+  ref.onDispose(recovery.cancel);
+
+  final opened = client.opened.listen((_) {
+    live.onStreamOpened();
+    health.probeNow();
+  });
   ref.onDispose(opened.cancel);
 
   // Android freezes a backgrounded app and the SSE socket dies with it, so the
   // events published meanwhile are lost; the resume refetch recovers them.
-  final lifecycle = AppLifecycleListener(onResume: live.onResumed);
+  final lifecycle = AppLifecycleListener(
+    onResume: live.onResumed,
+    onStateChange: health.onLifecycle,
+  );
   ref.onDispose(lifecycle.dispose);
 
   client.start();
 });
+
+/// Whether the app is in the foreground now. Unknown counts as foreground: it
+/// is how a binding reports itself before the first frame.
+bool _inForeground() => switch (WidgetsBinding.instance.lifecycleState) {
+  AppLifecycleState.paused ||
+  AppLifecycleState.hidden ||
+  AppLifecycleState.detached => false,
+  _ => true,
+};
