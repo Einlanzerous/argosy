@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Hls from 'hls.js'
-import { api, getToken } from '@/api/client'
+import { api, describeLoadError, getToken } from '@/api/client'
 import { CLIENT_HEADER, CLIENT_ID } from '@/lib/clientId'
 import { posterStyle } from '@/lib/poster'
 import { WriteGate } from '@/lib/writeGate'
@@ -11,7 +11,7 @@ import {
   getNextEpisode,
   getPlaybackInfo,
   getPreferences,
-  getProgress,
+  readSavedProgress,
   listSubtitles,
   measuredBandwidth,
   putPreferences,
@@ -425,13 +425,30 @@ const backdrop = computed(() =>
 )
 
 onMounted(async () => {
+  // The saved position is read strictly (ARGY-334): a failed read is not "no
+  // history". An explicit ?start never needs it, so it is neither waited on nor
+  // failed by it.
+  const wantStart = route.query.start != null
+  let progressFailure: unknown = null
   const [{ data }, progress, playback, devicePrefs] = await Promise.all([
     api.GET('/api/v1/items/{itemId}', { params: { path: { itemId } } }),
-    getProgress(itemId).catch(() => null),
+    wantStart
+      ? Promise.resolve(null)
+      : readSavedProgress(itemId).catch((e: unknown) => {
+          progressFailure = e
+          return null
+        }),
     getPlaybackInfo(itemId).catch(() => null),
     getPreferences().catch(() => null),
   ])
   item.value = data ?? null
+  if (progressFailure) {
+    // Don't start at 0:00 and don't report a position: either would overwrite
+    // the real place. The existing error overlay stays up until the viewer goes
+    // back and opens the title again, which reads the position afresh.
+    error.value = describeLoadError(progressFailure)
+    return
+  }
   writeGate.seed(progress)
   preferredLangs.value = playback?.preferredLanguages ?? []
   prefs.value = devicePrefs
@@ -475,7 +492,6 @@ onMounted(async () => {
   // history). So "Resume"/Continue-Watching links resume silently, while a plain
   // "Play" still offers the choice.
   const wantResume = route.query.resume != null
-  const wantStart = route.query.start != null
   const hasHistory = !!(progress && !progress.watched && progress.positionSeconds > 5)
 
   if (hasHistory && wantResume) {

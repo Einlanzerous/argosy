@@ -35,6 +35,7 @@ not run; "unverified" marks what only reading could not settle.
 | ARGY-84 | `-noaccurate_seek` on resumed remux | server | n/a | n/a | n/a | none |
 | ARGY-190 | Release the transcode when the host dies | mobile-only | n/a | ok | ok | none |
 | ARGY-314 | A rebuffer resumes by itself (better_player_plus fork follows `playWhenReady`, not `isPlaying`) | mobile-only | n/a (hls.js has no echo) | ok | ok | none |
+| ARGY-334 | A saved position that cannot be read is not "no history": brief bounded retry, then the existing error state (no start at 0:00, no progress write) | shared | ok (error overlay, **no Retry button**; re-open the title) | ok (error state + Retry) | ok (error state + Retry) | stowed titles keep opening offline (ARGY-240); web Retry button needs design (ARGY-232) |
 
 ## Transport, advance, capabilities
 
