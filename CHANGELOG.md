@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.40.0](https://github.com/Einlanzerous/argosy/compare/v0.39.1...v0.40.0) (2026-12-30)
+
+
+### Features
+
+* **player:** queue stall reports and send them later with their time and network (ARGY-331) ([#328](https://github.com/Einlanzerous/argosy/issues/328)) ([65241ef](https://github.com/Einlanzerous/argosy/commit/65241ef479cef8a8ace922d3c97a13d32e3e0838))
+
+
+### Bug Fixes
+
+* **mobile:** keep offline watch progress when sending fails on the connection (ARGY-335) ([#329](https://github.com/Einlanzerous/argosy/issues/329)) ([b741521](https://github.com/Einlanzerous/argosy/commit/b741521d440a06b6ee37c2c12544bc7c6a94b113))
+* **player:** never start at 0:00 when the saved position cannot be read (ARGY-334) ([#330](https://github.com/Einlanzerous/argosy/issues/330)) ([d8a6394](https://github.com/Einlanzerous/argosy/commit/d8a6394bcbf438861680660cbb37f3d72d3bd005))
+
 ## [0.39.1](https://github.com/Einlanzerous/argosy/compare/v0.39.0...v0.39.1) (2026-11-23)
 
 
