@@ -19,6 +19,7 @@ class TranscodeStartRequest {
     this.minHeight,
     this.maxHeight,
     this.burnInSubtitle,
+    this.quality,
   });
 
   /// Seek offset in seconds (default 0).
@@ -48,7 +49,7 @@ class TranscodeStartRequest {
   ///
   bool? hevcHardware;
 
-  /// Lowest ladder rung the client wants, in pixels of height. Rungs below it are not encoded or advertised, unless nothing at or above it survives the cap, in which case the highest surviving rung is kept — so minHeight is a soft floor and the result is never empty. Omit for the full ladder; either hint may be sent alone (a TV sends both equal to its display mode height). Ignored on a remux, which copies one variant. A present value that is not a positive integer is a 400, as is minHeight greater than maxHeight. (ARGY-179) 
+  /// Lowest ladder rung the client wants, in pixels of height. Rungs below it are not encoded or advertised, unless nothing at or above it survives the cap, in which case the highest surviving rung is kept — so minHeight is a soft floor and the result is never empty. Omit for the full ladder; either hint may be sent alone (a TV sends both equal to its display mode height). Ignored on a remux, which copies one variant, and ignored when a quality level is set. A present value that is not a positive integer is a 400, as is minHeight greater than maxHeight. (ARGY-179) 
   ///
   /// Minimum value: 1
   ///
@@ -59,7 +60,7 @@ class TranscodeStartRequest {
   ///
   int? minHeight;
 
-  /// Highest rung the client can display, in pixels of height. Rungs above it are not encoded or advertised (a 1080p output never receives a 2160 rung), except that the lowest rung available for the source is always kept, so a cap below the ladder still receives that rung — the one case the client gets more than it asked for, because nothing smaller exists. A cap between two rungs resolves to the rung just below it. Omit for no cap. Ignored on a remux. A present value that is not a positive integer is a 400. (ARGY-179) 
+  /// Highest rung the client can display, in pixels of height. Rungs above it are not encoded or advertised (a 1080p output never receives a 2160 rung), except that the lowest rung available for the source is always kept, so a cap below the ladder still receives that rung — the one case the client gets more than it asked for, because nothing smaller exists. A cap between two rungs resolves to the rung just below it. Omit for no cap. Ignored on a remux, and ignored when a quality level is set. A present value that is not a positive integer is a 400. (ARGY-179) 
   ///
   /// Minimum value: 1
   ///
@@ -79,6 +80,9 @@ class TranscodeStartRequest {
   ///
   String? burnInSubtitle;
 
+  /// Quality level (ARGY-235). Absent, null and \"auto\" all mean auto: the server decides as it always has, which may be an untouched copy at the source bitrate. \"medium\" and \"low\" ask for a smaller stream and force a re-encode to one H.264 rung whatever the source is and whatever `hevc` says: medium is 720p at about 3 Mbps, low is 360p at about 0.7 Mbps with 64 kbps audio. A source shorter than the level gets its own height, never an upscale. minHeight and maxHeight are still validated but ignored for a level, and the session's `rungs` reports the height that will be encoded. Any other value is a 400. Low needs about 0.85 Mbps of link once the audio and container overhead are counted. 
+  TranscodeStartRequestQualityEnum? quality;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is TranscodeStartRequest &&
     other.startAt == startAt &&
@@ -86,7 +90,8 @@ class TranscodeStartRequest {
     other.hevcHardware == hevcHardware &&
     other.minHeight == minHeight &&
     other.maxHeight == maxHeight &&
-    other.burnInSubtitle == burnInSubtitle;
+    other.burnInSubtitle == burnInSubtitle &&
+    other.quality == quality;
 
   @override
   int get hashCode =>
@@ -96,10 +101,11 @@ class TranscodeStartRequest {
     (hevcHardware == null ? 0 : hevcHardware!.hashCode) +
     (minHeight == null ? 0 : minHeight!.hashCode) +
     (maxHeight == null ? 0 : maxHeight!.hashCode) +
-    (burnInSubtitle == null ? 0 : burnInSubtitle!.hashCode);
+    (burnInSubtitle == null ? 0 : burnInSubtitle!.hashCode) +
+    (quality == null ? 0 : quality!.hashCode);
 
   @override
-  String toString() => 'TranscodeStartRequest[startAt=$startAt, hevc=$hevc, hevcHardware=$hevcHardware, minHeight=$minHeight, maxHeight=$maxHeight, burnInSubtitle=$burnInSubtitle]';
+  String toString() => 'TranscodeStartRequest[startAt=$startAt, hevc=$hevc, hevcHardware=$hevcHardware, minHeight=$minHeight, maxHeight=$maxHeight, burnInSubtitle=$burnInSubtitle, quality=$quality]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -133,6 +139,11 @@ class TranscodeStartRequest {
     } else {
       json[r'burnInSubtitle'] = null;
     }
+    if (this.quality != null) {
+      json[r'quality'] = this.quality;
+    } else {
+      json[r'quality'] = null;
+    }
     return json;
   }
 
@@ -157,6 +168,7 @@ class TranscodeStartRequest {
         minHeight: mapValueOfType<int>(json, r'minHeight'),
         maxHeight: mapValueOfType<int>(json, r'maxHeight'),
         burnInSubtitle: mapValueOfType<String>(json, r'burnInSubtitle'),
+        quality: TranscodeStartRequestQualityEnum.fromJson(json[r'quality']),
       );
     }
     return null;
@@ -206,4 +218,81 @@ class TranscodeStartRequest {
   static const requiredKeys = <String>{
   };
 }
+
+/// Quality level (ARGY-235). Absent, null and \"auto\" all mean auto: the server decides as it always has, which may be an untouched copy at the source bitrate. \"medium\" and \"low\" ask for a smaller stream and force a re-encode to one H.264 rung whatever the source is and whatever `hevc` says: medium is 720p at about 3 Mbps, low is 360p at about 0.7 Mbps with 64 kbps audio. A source shorter than the level gets its own height, never an upscale. minHeight and maxHeight are still validated but ignored for a level, and the session's `rungs` reports the height that will be encoded. Any other value is a 400. Low needs about 0.85 Mbps of link once the audio and container overhead are counted. 
+class TranscodeStartRequestQualityEnum {
+  /// Instantiate a new enum with the provided [value].
+  const TranscodeStartRequestQualityEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const auto = TranscodeStartRequestQualityEnum._(r'auto');
+  static const medium = TranscodeStartRequestQualityEnum._(r'medium');
+  static const low = TranscodeStartRequestQualityEnum._(r'low');
+
+  /// List of all possible values in this [enum][TranscodeStartRequestQualityEnum].
+  static const values = <TranscodeStartRequestQualityEnum>[
+    auto,
+    medium,
+    low,
+  ];
+
+  static TranscodeStartRequestQualityEnum? fromJson(dynamic value) => TranscodeStartRequestQualityEnumTypeTransformer().decode(value);
+
+  static List<TranscodeStartRequestQualityEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <TranscodeStartRequestQualityEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = TranscodeStartRequestQualityEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [TranscodeStartRequestQualityEnum] to String,
+/// and [decode] dynamic data back to [TranscodeStartRequestQualityEnum].
+class TranscodeStartRequestQualityEnumTypeTransformer {
+  factory TranscodeStartRequestQualityEnumTypeTransformer() => _instance ??= const TranscodeStartRequestQualityEnumTypeTransformer._();
+
+  const TranscodeStartRequestQualityEnumTypeTransformer._();
+
+  String encode(TranscodeStartRequestQualityEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a TranscodeStartRequestQualityEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  TranscodeStartRequestQualityEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'auto': return TranscodeStartRequestQualityEnum.auto;
+        case r'medium': return TranscodeStartRequestQualityEnum.medium;
+        case r'low': return TranscodeStartRequestQualityEnum.low;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [TranscodeStartRequestQualityEnumTypeTransformer] instance.
+  static TranscodeStartRequestQualityEnumTypeTransformer? _instance;
+}
+
 

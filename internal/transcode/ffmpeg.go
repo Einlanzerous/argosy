@@ -184,6 +184,12 @@ func rungHeights(rungs []rung) []int {
 // re-encode), while a transcode re-encodes through the bitrate ladder. Paths
 // are relative — ffmpeg runs with cwd == spec.OutputDir.
 func buildArgs(spec Spec) []string {
+	if spec.Quality.IsLevel() {
+		// A level is a re-encode to one H.264 rung, whatever the spec says about
+		// the method or the codec (ARGY-235). Say so once, here, so nothing below
+		// (the codec declaration, the remux branch) can read a stale value.
+		spec.Method, spec.VideoCodec = MethodTranscode, CodecH264
+	}
 	// A burned-in subtitle rewrites the pixels, so there is nothing to copy: the
 	// decision engine already routes these to the transcode path, and this makes
 	// a mistaken remux impossible rather than merely unlikely (ARGY-59).
@@ -261,7 +267,7 @@ func buildRemuxArgs(spec Spec) []string {
 func buildTranscodeArgs(spec Spec) []string {
 	enc := encoderFor(spec.Encoder)
 	codec := resolveCodec(spec.VideoCodec)
-	rungs := boundedRungs(spec.SourceHeight, codec, spec.MinRungHeight, spec.MaxRungHeight)
+	rungs := resolveRungs(spec.SourceHeight, codec, spec.MinRungHeight, spec.MaxRungHeight, spec.Quality)
 	if len(rungs) == 1 {
 		return buildSingleTranscodeArgs(spec, enc, codec, rungs[0])
 	}
@@ -285,7 +291,7 @@ func buildSingleTranscodeArgs(spec Spec, enc videoEncoder, codec string, r rung)
 	}
 	args = append(args, enc.videoCodec(codec)...)
 	args = append(args, enc.rateControl(-1, r)...)
-	args = append(args, "-c:a", "aac", "-b:a", audioBitrate, "-ac", "2")
+	args = append(args, "-c:a", "aac", "-b:a", audioBitrateFor(spec.Quality), "-ac", "2")
 	// An HEVC output needs its codec declared for the same reason a copy does
 	// (see needsCodecDeclaration). A single-rung HEVC encode arises whenever the
 	// client's minHeight/maxHeight hints shape the HEVC ladder down to one rung
@@ -536,6 +542,13 @@ func needsCodecDeclaration(spec Spec) bool {
 // else just the first (0:a:0).
 func audioMaps(spec Spec) []string {
 	if !multiAudio(spec) {
+		if spec.Quality.IsLevel() {
+			// A level sends titles that used to be copied down the encode path,
+			// and some of them have no audio stream at all. An optional map lets
+			// ffmpeg write the video alone instead of exiting non-zero (ARGY-235).
+			// Auto keeps the unconditional map: its arguments must not change.
+			return []string{"-map", "0:a:0?"}
+		}
 		return []string{"-map", "0:a:0"}
 	}
 	out := make([]string, 0, len(spec.AudioTracks)*2)

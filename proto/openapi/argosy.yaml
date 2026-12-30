@@ -2031,7 +2031,8 @@ components:
             so minHeight is a soft floor and the result is never empty. Omit for
             the full ladder; either hint may be sent alone (a TV sends both equal
             to its display mode height). Ignored on a remux, which copies one
-            variant. A present value that is not a positive integer is a 400, as
+            variant, and ignored when a quality level is set. A present value
+            that is not a positive integer is a 400, as
             is minHeight greater than maxHeight. (ARGY-179)
         maxHeight:
           type: integer
@@ -2043,7 +2044,8 @@ components:
             always kept, so a cap below the ladder still receives that rung — the
             one case the client gets more than it asked for, because nothing
             smaller exists. A cap between two rungs resolves to the rung just
-            below it. Omit for no cap. Ignored on a remux. A present value that
+            below it. Omit for no cap. Ignored on a remux, and ignored when a
+            quality level is set. A present value that
             is not a positive integer is a 400. (ARGY-179)
         burnInSubtitle:
           type: string
@@ -2057,6 +2059,22 @@ components:
             without restarting the session, so send it only when the viewer picks
             such a track explicitly. Unset (the default) burns in nothing. An id
             that isn't an image subtitle stream of this item is a 400.
+        quality:
+          type: string
+          nullable: true
+          enum: [auto, medium, low]
+          description: >
+            Quality level (ARGY-235). Absent, null and "auto" all mean auto: the
+            server decides as it always has, which may be an untouched copy at
+            the source bitrate. "medium" and "low" ask for a smaller stream and
+            force a re-encode to one H.264 rung whatever the source is and
+            whatever `hevc` says: medium is 720p at about 3 Mbps, low is 360p at
+            about 0.7 Mbps with 64 kbps audio. A source shorter than the level
+            gets its own height, never an upscale. minHeight and maxHeight are
+            still validated but ignored for a level, and the session's `rungs`
+            reports the height that will be encoded. Any other value is a 400.
+            Low needs about 0.85 Mbps of link once the audio and container
+            overhead are counted.
 
     TranscodeProgress:
       type: object

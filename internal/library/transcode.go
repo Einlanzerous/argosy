@@ -261,6 +261,48 @@ func decodeTranscodeBody(r io.Reader) (body api.TranscodeStartRequest, minHeight
 	return body, minHeight, maxHeight, ""
 }
 
+// errBadQuality is the 400 for a quality that is present but is not exactly
+// "auto", "medium" or "low".
+const errBadQuality = `quality must be "auto", "medium" or "low"`
+
+// transcodeQuality reads the level from a body decodeTranscodeBody returned
+// (ARGY-235). Absent and JSON null are auto. Anything else must be exactly one
+// of the three names: no case folding, and not the empty string.
+//
+// It needs no decode of its own. encoding/json allocates a pointer field before
+// it finds the value has the wrong type, so a quality of 5, true, ["low"] or {}
+// arrives here as a pointer to "", which is refused like any other value that
+// is not a level name — including when an earlier field had its own type error
+// (`{"hevc":"yes","quality":5}`), because the decoder carries on past one.
+func transcodeQuality(body api.TranscodeStartRequest) (transcode.Quality, string) {
+	if body.Quality == nil {
+		return transcode.QualityAuto, ""
+	}
+	q, ok := transcode.ParseQuality(string(*body.Quality))
+	if !ok {
+		return transcode.QualityAuto, errBadQuality
+	}
+	return q, ""
+}
+
+// levelPlan is the plan for a quality level: always a re-encode to H.264,
+// whatever the source is and whatever the client can play. The rung itself is
+// the transcode package's to resolve. A burn-in is stated last, as in
+// planPlayback, because it changes the picture rather than the plan.
+func levelPlan(q transcode.Quality, burnIn bool) transcodePlan {
+	p := transcodePlan{method: methodTranscode, videoCodec: transcode.CodecH264}
+	switch q {
+	case transcode.QualityLow:
+		p.reason = "re-encoding to H.264 at the Low quality level"
+	default:
+		p.reason = "re-encoding to H.264 at the Medium quality level"
+	}
+	if burnIn {
+		p.reason += "; burning in the selected image subtitle track"
+	}
+	return p
+}
+
 // startTranscode begins (or joins) an HLS transcode session for an item and
 // returns the session + its playlist URL.
 func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
@@ -292,6 +334,11 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, hintErr)
 		return
 	}
+	quality, qualityErr := transcodeQuality(body)
+	if qualityErr != "" {
+		httpx.Error(w, http.StatusBadRequest, qualityErr)
+		return
+	}
 	clientHEVC := body.Hevc != nil && *body.Hevc
 	// Whether the client hardware-decodes 10-bit HEVC. Absent on every client
 	// that predates ARGY-178, which reads as false and keeps the old behaviour.
@@ -315,14 +362,22 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 	// play it (true 4K for HEVC clients), transcoding only the audio if needed;
 	// otherwise re-encode (to HEVC for >1080p capable clients, else H.264). A
 	// burn-in rules the copy out — the overlay changes the picture.
-	plan := planPlayback(src.video, src.audio, clientHEVC, clientHEVCHardware, src.highBitDepth,
-		burnIn > 0, src.height)
+	//
+	// A quality level (ARGY-235) is the viewer asking for less data, so it skips
+	// that decision: it always re-encodes, and planPlayback is not consulted.
+	var plan transcodePlan
+	if quality.IsLevel() {
+		plan = levelPlan(quality, burnIn > 0)
+	} else {
+		plan = planPlayback(src.video, src.audio, clientHEVC, clientHEVCHardware, src.highBitDepth,
+			burnIn > 0, src.height)
+	}
 	mode := transcode.MethodTranscode
 	// The hints that reach the transcoder. A copy has one variant by
 	// construction, so on a remux the ladder hints have nothing to shape: they
 	// are dropped here so a hinted and an unhinted remux derive the same session
-	// and join one copy (ARGY-235 owns giving a remux a ladder). The raw values
-	// stay in minHeight/maxHeight for the decision line, so a TV that sent
+	// and join one copy. A remux ladder is not planned. The raw values stay in
+	// minHeight/maxHeight for the decision line, so a TV that sent
 	// min=max=2160 for a title that copies is still distinguishable in the log
 	// from a client that sent nothing.
 	rungMin, rungMax := minHeight, maxHeight
@@ -350,6 +405,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		BurnInSubtitle: burnIn,
 		MinRungHeight:  rungMin,
 		MaxRungHeight:  rungMax,
+		Quality:        quality,
 	}
 	sess, err := h.tc.Start(req)
 	// One line per start carries the decision AND who asked for which session at
@@ -369,7 +425,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		"video", src.video, "audio", src.audio, "height", src.height, "clientHevc", clientHEVC,
 		"clientHevcHardware", clientHEVCHardware, "highBitDepth", src.highBitDepth,
 		"burnInSubtitle", burnIn, "minHeight", minHeight, "maxHeight", maxHeight,
-		"rungs", transcode.FormatRungs(rungs)}
+		"rungs", transcode.FormatRungs(rungs), "quality", quality}
 	if err != nil {
 		h.logger.Info("transcode decision", decision...)
 	} else {
