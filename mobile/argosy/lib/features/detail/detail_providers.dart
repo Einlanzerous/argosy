@@ -17,8 +17,10 @@ typedef MovieDetailData = ({MediaItemDetail detail, PlayState? progress});
 /// every profile switch, so one profile's position is never shown as another's.
 final _lastProgressProvider = Provider<Map<String, PlayState>>((ref) => {});
 
+// Riverpod's retry is off on the detail providers (ARGY-351), as on Home.
 final movieDetailProvider =
-    FutureProvider.autoDispose.family<MovieDetailData, String>((ref, id) async {
+    FutureProvider.autoDispose
+        .family<MovieDetailData, String>(retry: (_, _) => null, (ref, id) async {
   final api = ref.watch(libraryApiProvider);
   final known = ref.read(_lastProgressProvider);
   final key = '${ref.read(profileEpochProvider)}/$id';
@@ -46,7 +48,8 @@ final movieDetailProvider =
 });
 
 final seriesDetailProvider =
-    FutureProvider.autoDispose.family<SeriesDetail, String>((ref, id) async {
+    FutureProvider.autoDispose
+        .family<SeriesDetail, String>(retry: (_, _) => null, (ref, id) async {
   final detail = await ref.watch(libraryApiProvider).getSeries(id);
   if (detail == null) throw const ApiFailure('Not found.', statusCode: 404);
   return detail;

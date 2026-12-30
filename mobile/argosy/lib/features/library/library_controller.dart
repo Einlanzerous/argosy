@@ -42,9 +42,10 @@ final libraryFilterProvider =
     NotifierProvider<LibraryFilterController, BrowseFilter>(
         LibraryFilterController.new);
 
-/// The merged, sorted, filtered grid for the current query.
+/// The merged, sorted, filtered grid for the current query. Riverpod's retry is
+/// off (ARGY-351): a failed filter change shows the panel at once.
 final libraryResultsProvider =
-    FutureProvider.autoDispose<List<MediaCard>>((ref) {
+    FutureProvider.autoDispose<List<MediaCard>>(retry: (_, _) => null, (ref) {
   final filter = ref.watch(libraryFilterProvider);
   return ref.watch(browseRepositoryProvider).browse(filter);
 });

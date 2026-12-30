@@ -209,7 +209,12 @@ HomeHero? _heroFrom(List<ContinueItem> cont, List<MediaItemSummary> recent) {
 /// always loaded; the Vault and genre discovery rows are only fetched when the
 /// profile's [UserPreferencesHomeLayoutEnum.homeLayout] is `discovery` (the
 /// default) — `focused` keeps the surface lean.
-final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) async {
+///
+/// Riverpod's own retry is off (ARGY-351): the panel and its Retry are up at the
+/// first failure, and the link probe reloads the screen when the connection
+/// returns. Hidden re-sends behind the panel only added passes over a bad link.
+final homeDataProvider =
+    FutureProvider.autoDispose<HomeData>(retry: (_, _) => null, (ref) async {
   final library = ref.watch(libraryApiProvider);
   final auth = ref.watch(authApiProvider);
   final repo = ref.watch(browseRepositoryProvider);
