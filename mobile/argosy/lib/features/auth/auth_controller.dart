@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../player/player_providers.dart';
 import '../stow/stow_controller.dart';
+import 'profile_scope.dart';
 
 /// Where the session stands. [unknown] is the pre-bootstrap state used to hold
 /// on the splash while we restore + validate a saved device token.
@@ -158,6 +159,7 @@ class AuthController extends Notifier<AuthStatus> {
         throw const ApiFailure('Pairing succeeded but returned no token.');
       }
       await ref.read(tokenStoreProvider).setToken(token);
+      resetProfileScopedData(ref);
       state = AuthStatus.authenticated;
     } catch (e) {
       throw mapCredentialError(e);
@@ -169,6 +171,7 @@ class AuthController extends Notifier<AuthStatus> {
   /// The token is already valid, so we just persist it and open the gate.
   Future<void> adoptToken(String token) async {
     await ref.read(tokenStoreProvider).setToken(token);
+    resetProfileScopedData(ref);
     state = AuthStatus.authenticated;
   }
 
@@ -176,14 +179,15 @@ class AuthController extends Notifier<AuthStatus> {
   /// re-pairing. The device token is unchanged — only its profile binding moves.
   /// [password] is the account password, required by the server only when the
   /// target is an admin profile (so a viewer can't silently assume admin); pass
-  /// null for viewer targets. Callers refresh profile-keyed providers (home,
-  /// prefs, fleet, session) on success. Returns the refreshed session.
+  /// null for viewer targets. Profile-keyed providers (home,
+  /// prefs, fleet, session) are reset on success (see [resetProfileScopedData]). Returns the refreshed session.
   Future<Session?> switchProfile({
     required String userId,
     String? password,
   }) async {
+    final Session? session;
     try {
-      return await ref
+      session = await ref
           .read(authApiProvider)
           .switchDeviceProfile(
             DeviceSwitchRequest(userId: userId, password: password),
@@ -191,6 +195,9 @@ class AuthController extends Notifier<AuthStatus> {
     } catch (e) {
       throw mapSwitchProfileError(e);
     }
+    // Everything on screen was loaded as the previous profile (ARGY-342).
+    resetProfileScopedData(ref);
+    return session;
   }
 
   /// A wrong admin password answers 403, never 401 (a 401 would sign the device
@@ -206,6 +213,7 @@ class AuthController extends Notifier<AuthStatus> {
   /// Sign out / re-pair. Keeps the server address (only the token is cleared).
   Future<void> signOut() async {
     await ref.read(tokenStoreProvider).clearToken();
+    resetProfileScopedData(ref);
     state = AuthStatus.unauthenticated;
   }
 
