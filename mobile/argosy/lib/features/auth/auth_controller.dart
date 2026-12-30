@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../player/player_providers.dart';
 import '../stow/stow_controller.dart';
+import 'profile_sync.dart';
 
 /// Where the session stands. [unknown] is the pre-bootstrap state used to hold
 /// on the splash while we restore + validate a saved device token.
@@ -49,9 +50,10 @@ class AuthController extends Notifier<AuthStatus> {
     // Validate the restored token. A definitive 401 means it was revoked →
     // re-pair; a transport error (server unreachable) keeps us optimistically
     // signed in so an offline launch isn't locked out.
+    final token = store.token;
     try {
       final session = await ref.read(authApiProvider).getCurrentSession();
-      await store.setProfileId(session?.userId);
+      if (store.token == token) await store.setProfileId(session?.userId);
       state = AuthStatus.authenticated;
       // The server answered, so this is the first chance to hand over anything
       // watched while it couldn't be reached (ARGY-49) — a flight's worth of
@@ -183,8 +185,7 @@ class AuthController extends Notifier<AuthStatus> {
   /// entries for the profile it finds active.
   Future<void> _learnProfile() async {
     try {
-      final session = await ref.read(authApiProvider).getCurrentSession();
-      await ref.read(tokenStoreProvider).setProfileId(session?.userId);
+      await fetchAndStoreProfile(ref);
     } catch (_) {}
   }
 
@@ -199,6 +200,8 @@ class AuthController extends Notifier<AuthStatus> {
     String? password,
   }) async {
     final Session? session;
+    final store = ref.read(tokenStoreProvider);
+    final token = store.token;
     try {
       session = await ref
           .read(authApiProvider)
@@ -208,7 +211,8 @@ class AuthController extends Notifier<AuthStatus> {
     } catch (e) {
       throw mapSwitchProfileError(e);
     }
-    await ref.read(tokenStoreProvider).setProfileId(userId);
+    // Not if the device was signed out and re-paired while the request ran.
+    if (store.token == token) await store.setProfileId(userId);
     return session;
   }
 

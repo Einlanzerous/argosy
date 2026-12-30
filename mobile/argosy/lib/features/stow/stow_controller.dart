@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../platform/device_capabilities.dart';
 import '../../util/format.dart';
+import '../auth/profile_sync.dart';
 import 'offline_progress_queue.dart';
 import 'stow_runner.dart';
 import 'stow_service.dart';
@@ -259,8 +260,9 @@ final stowEngineProvider = Provider<StowEngine>((ref) {
 final offlineProgressQueueProvider = Provider<OfflineProgressQueue>((ref) {
   return OfflineProgressQueue(
     ownerOf: () => ref.read(tokenStoreProvider).profileId,
-    activeProfile: () async =>
-        (await ref.read(authApiProvider).getCurrentSession())?.userId,
+    // Storing the answer keeps new entries from keeping a profile the server
+    // has since moved this device off.
+    activeProfile: () => fetchAndStoreProfile(ref),
   );
 });
 

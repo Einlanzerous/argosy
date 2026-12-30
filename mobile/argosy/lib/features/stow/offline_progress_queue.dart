@@ -38,6 +38,26 @@ class _PendingProgress {
   /// A new object (a newer position) starts false again.
   bool positionSent = false;
 
+  /// One entry from two for the same owner and item: the furthest position, a
+  /// finished mark if either has one. The position counts as already sent only
+  /// if the entry that supplied it was sent (or, at the same point, either was).
+  static _PendingProgress merge(_PendingProgress a, _PendingProgress b) {
+    final lead = a.positionSeconds == b.positionSeconds
+        ? (a.positionSent ? a : b)
+        : (a.positionSeconds > b.positionSeconds ? a : b);
+    final other = identical(lead, a) ? b : a;
+    return _PendingProgress(
+      itemId: lead.itemId,
+      owner: lead.owner ?? other.owner,
+      positionSeconds: lead.positionSeconds,
+      durationSeconds: lead.durationSeconds ?? other.durationSeconds,
+      at: a.at.isAfter(b.at) ? a.at : b.at,
+      watched: a.watched || b.watched,
+    )..positionSent =
+        lead.positionSent ||
+        (a.positionSeconds == b.positionSeconds && other.positionSent);
+  }
+
   Map<String, dynamic> toJson() => {
     'itemId': itemId,
     'owner': owner,
@@ -139,6 +159,7 @@ class OfflineProgressQueue {
     await _load();
     final owner = ownerOf?.call();
     final key = _key(owner, itemId);
+    _takeOverUnowned(owner, itemId);
     final existing = _pending![key];
     if (existing != null &&
         existing.positionSeconds > positionSeconds &&
@@ -174,8 +195,11 @@ class OfflineProgressQueue {
     await _load();
     final owner = ownerOf?.call();
     final key = _key(owner, itemId);
+    _takeOverUnowned(owner, itemId);
     final existing = _pending![key];
-    if (existing == null || existing.positionSeconds > positionSeconds) return;
+    if (existing == null || existing.positionSeconds > positionSeconds) {
+      return;
+    }
 
     if (!existing.watched) {
       _pending!.remove(key);
@@ -237,10 +261,14 @@ class OfflineProgressQueue {
       if (active == null) return 0;
       changed = _adoptUnowned(active);
     }
+    // The profile this drain runs as; if the device's own idea of it moves
+    // (an in-place switch) the rest waits for the next drain.
+    final startedAs = ownerOf?.call();
 
     var sent = 0;
     for (final entry in _pending!.values.toList()) {
       if (ask != null && entry.owner != active) continue;
+      if (ownerOf?.call() != startedAs) break;
       final key = _key(entry.owner, entry.itemId);
       try {
         if (!entry.positionSent) {
@@ -288,15 +316,24 @@ class OfflineProgressQueue {
     var moved = false;
     for (final entry in _pending!.values.toList()) {
       if (entry.owner != null) continue;
-      _pending!.remove(_key(null, entry.itemId));
-      entry.owner = active;
-      final key = _key(active, entry.itemId);
-      final clash = _pending![key];
-      // The same item already waiting under that profile: keep the later one.
-      if (clash == null || clash.at.isBefore(entry.at)) _pending![key] = entry;
+      _takeOverUnowned(active, entry.itemId);
       moved = true;
     }
     return moved;
+  }
+
+  /// An entry with no owner for [itemId] becomes [owner]'s, merged with any
+  /// entry that owner already has for the item. Used wherever a position for
+  /// the current owner is recorded or settled, so a legacy entry cannot sit
+  /// behind it and later be sent over a newer position.
+  void _takeOverUnowned(String? owner, String itemId) {
+    if (owner == null) return;
+    final unowned = _pending!.remove(_key(null, itemId));
+    if (unowned == null) return;
+    unowned.owner = owner;
+    final key = _key(owner, itemId);
+    final clash = _pending![key];
+    _pending![key] = clash == null ? unowned : _PendingProgress.merge(clash, unowned);
   }
 
   static _Verdict _verdict(ApiException e) {

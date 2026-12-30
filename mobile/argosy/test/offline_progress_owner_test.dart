@@ -173,4 +173,100 @@ void main() {
     final stored = jsonDecode(await file.readAsString()) as List;
     expect((stored.single as Map)['owner'], isNull);
   });
+
+  test('a live report settles a legacy unowned entry for the same item', () async {
+    // Queued before owners existed, the launch drain failed, then the viewer
+    // played the title online to 900 s as Alice.
+    await file.writeAsString(
+      jsonEncode([
+        {
+          'itemId': 'film',
+          'positionSeconds': 500,
+          'at': DateTime.now().toIso8601String(),
+          'watched': false,
+          'positionSent': false,
+        },
+      ]),
+    );
+    final q = open();
+    await q.settled(itemId: 'film', positionSeconds: 900);
+    final api = _FakeLibraryApi();
+    await q.flush(api);
+    expect(api.reported, isEmpty, reason: '500 must not land over 900');
+    expect(await q.pendingCount(), 0);
+  });
+
+  test('queueing a position takes over a legacy unowned entry', () async {
+    await file.writeAsString(
+      jsonEncode([
+        {
+          'itemId': 'film',
+          'positionSeconds': 500,
+          'at': DateTime.now().toIso8601String(),
+          'watched': false,
+          'positionSent': false,
+        },
+      ]),
+    );
+    final q = open();
+    await q.enqueue(itemId: 'film', positionSeconds: 700);
+    expect(await q.pendingCount(), 1);
+    final api = _FakeLibraryApi();
+    await q.flush(api);
+    expect(api.reported, [('film', 700.0)]);
+  });
+
+  test('adopting merges clashing entries and keeps a watched mark', () async {
+    final at = DateTime.now();
+    await file.writeAsString(
+      jsonEncode([
+        {
+          'itemId': 'film',
+          'owner': 'alice',
+          'positionSeconds': 400,
+          'at': at.toIso8601String(),
+          'watched': false,
+          'positionSent': false,
+        },
+        {
+          'itemId': 'film',
+          'positionSeconds': 300,
+          'at': at.subtract(const Duration(hours: 1)).toIso8601String(),
+          'watched': true,
+          'positionSent': true,
+        },
+      ]),
+    );
+    final api = _FakeLibraryApi();
+    await open().flush(api);
+    expect(api.reported, [('film', 400.0)], reason: 'furthest position wins');
+    expect(api.watched, ['film'], reason: 'the finished mark is not lost');
+  });
+
+  test('a switch in the middle of a drain stops it', () async {
+    final q = open();
+    await q.enqueue(itemId: 'a', positionSeconds: 10);
+    await q.enqueue(itemId: 'b', positionSeconds: 20);
+    final api = _SwitchingApi(() => local = 'bob');
+    await q.flush(api);
+    expect(api.reported.map((e) => e.$1), ['a'], reason: 'b is not sent as Bob');
+    expect(await q.pendingCount(), 1);
+  });
+}
+
+/// Reports one position, then the device's profile moves.
+class _SwitchingApi extends _FakeLibraryApi {
+  _SwitchingApi(this.onFirst);
+  final void Function() onFirst;
+
+  @override
+  Future<PlayState?> reportProgress(
+    String itemId,
+    ProgressUpdate progressUpdate, {
+    Future<void>? abortTrigger,
+  }) async {
+    final r = await super.reportProgress(itemId, progressUpdate);
+    if (reported.length == 1) onFirst();
+    return r;
+  }
 }
