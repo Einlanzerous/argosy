@@ -36,6 +36,7 @@ not run; "unverified" marks what only reading could not settle.
 | ARGY-190 | Release the transcode when the host dies | mobile-only | n/a | ok | ok | none |
 | ARGY-314 | A rebuffer resumes by itself (better_player_plus fork follows `playWhenReady`, not `isPlaying`) | mobile-only | n/a (hls.js has no echo) | ok | ok | none |
 | ARGY-334 | A saved position that cannot be read is not "no history": brief bounded retry, then the existing error state (no start at 0:00, no progress write) | shared | ok (error overlay, **no Retry button**; re-open the title) | ok (error state + Retry) | ok (error state + Retry) | stowed titles keep opening offline (ARGY-240); web Retry button needs design (ARGY-232) |
+| ARGY-348 | Request limits on silence (first byte and between bytes: 3 s probe, 8 s catalog GET, 10 s write, 30 s `startTranscode` and `listSubtitles`, 120 s `getSubtitle`, none for stow, Beacon and stream); the error panel says when the server could not be reached | mobile-only | **no limit** (only ARGY-334's 6 s saved-position read; other requests can hang) | ok | ok | web has no equivalent (ARGY-232 leaves it) |
 
 ## Transport, advance, capabilities
 

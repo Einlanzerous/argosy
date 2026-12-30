@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/io_client.dart';
 
 import 'client_identity.dart';
+import 'request_limits.dart';
+import 'silence_limit_client.dart';
 import 'stream_urls.dart';
 import 'token_store.dart';
 
@@ -46,12 +48,20 @@ const _connectTimeout = Duration(seconds: 6);
 
 /// A configured [ApiClient]: base path from [baseUrlProvider], Bearer auth fed
 /// by a live provider closure so the current token is read per-request without
-/// rebuilding the client, over a transport with a bounded connect timeout.
+/// rebuilding the client, over a transport with a bounded connect timeout and a
+/// limit on how long a request may stay silent ([SilenceLimitClient], with the
+/// limits from [requestLimitsProvider]; ARGY-348).
+///
+/// The stow runner, Beacon, the downloader and the HLS players build their own
+/// clients or use plain URLs and are deliberately not covered.
 final apiClientProvider = Provider<ApiClient>((ref) {
   final store = ref.watch(tokenStoreProvider);
   final basePath = ref.watch(baseUrlProvider);
   final auth = HttpBearerAuth()..accessToken = () => store.token ?? '';
-  final httpClient = IOClient(HttpClient()..connectionTimeout = _connectTimeout);
+  final httpClient = SilenceLimitClient(
+    IOClient(HttpClient()..connectionTimeout = _connectTimeout),
+    ref.watch(requestLimitsProvider),
+  );
   ref.onDispose(httpClient.close);
   return ApiClient(basePath: basePath, authentication: auth)
     ..addDefaultHeader(clientHeaderName, ClientIdentity.value)
