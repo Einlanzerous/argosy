@@ -4,357 +4,379 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 8582 nodes · 14244 edges · 474 communities (332 shown, 142 thin omitted)
+- 8655 nodes · 14379 edges · 496 communities (351 shown, 145 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 827 edges (avg confidence: 0.8)
-- Token cost: 19,649 input · 4,415 output
+- Token cost: 20,548 input · 3,809 output
 
 ## Graph Freshness
-- Built from commit: `8b2a05d4`
+- Built from commit: `1aea0bc3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Playback Controller Audio
-- Stream Token Management
-- Account Lifecycle Router
-- Player UI Components
-- File Server Browse Layout
-- Auth Bootstrap Token Store
-- Library Browse Filter
+- Video Playback Controller
+- Stream Session Management
+- Account Auth Routing
+- Library Browse Filtering
+- Player UI Theme
+- Home Browse Layout
+- Network Storage API
 - TV Caption Settings
-- Home Media Cards
+- Home Content Providers
+- Artwork and Episode Progress
 - Stow Downloader Engine
-- Proxy Rate Limiter
-- Detail API Providers
-- Server API Route Handlers
-- Browse Metadata Formatting
+- Proxy Rate Limiting
+- Beacon Retry Client
+- Server API Handler Wrappers
+- Browse Filter and Metadata
+- Detail Item Actions
+- TV Focus Navigation
 - Library API Client
-- Stale Transcode Job Tests
-- Device Preferences Copy
+- Token Auth Bootstrap
+- Stale Job State Tests
 - Episode Format Utilities
+- Auth and Account Sheet
 - Effective Metadata Merging
-- HTTP Request Retry Probes
-- TV Keyboard Focus
-- Database Migration Tests
-- Offline Progress Queue
-- Playback API Client
-- API Client Tests
-- Search Screen Providers
-- Add To Vault UI
-- Home Error States
+- Provider Dependency Imports
+- Playback API Types
+- Vault Add Component
 - Auth API Client
-- Client Auth Middleware
-- TV Series Episode Screen
-- Pin Pairing Controller
-- Transient Error Handling
-- Series Detail Episodes
+- API Client Middleware
+- TV Series Episode Focus
+- Search Screen Controller
+- Series Detail Body
+- Offline Library Queue
+- Database Migration Facets
 - TV Player Controls
-- Player Setup Capabilities
 - Playback Event Encoding
-- Controls Visibility Tests
+- Request Silence Handling
+- Transcode Rung Selection
 - Stow Service Runner
-- Session Identity Transcode
-- Library Request Handlers
+- Session Identity Keys
+- Settings and Account Providers
 - Stow Button UI
 - TV Pairing Screen
-- Home Content Providers
-- File Download Handler
-- Browse Filter Tests
+- Home Screen Providers
+- Library Request Models
+- Detail Backdrop Widgets
 - Player Screen Setup
 - API Request Models
-- Stevedore Identity Tests
-- Transcode Build Args
-- Argosy Theme Tokens
-- Beacon Client Connection
-- Token Secure Storage
-- Encoder Codec Resolution
-- TMDB Image Client
-- Playback Event Tests
 - Profile Create Request
-- Playback State Encoding
-- Settings Screen Providers
-- Media Source Scanner
-- Episode Format Utilities
-- Stow Item Encoding
-- Controls Visibility State
-- Device Pairing Screen
-- Account Models
-- Player Providers Config
-- API Request Limits
-- Detail Backdrop Widgets
-- Link Health State
-- Device Preferences Model
-- Search Overlay UI
+- Player Setup Tests
+- TMDB Image Client
+- Blob Identity Tests
 - Playback Event Queue
+- Encode Job Models
+- Episode Format Helpers
+- Download Item Models
+- Account Error Models
+- Movie Progress Tests
+- Link Health Provider
+- Player Provider Config
+- Player Controls UI
+- Download Exception Types
+- Device Caption Preferences
+- Search Overlay Component
+- Auth Service Interface
+- Async Health Probe Tests
+- Base URL Controller
+- API Exception Models
 - App Router Navigation
+- Vault Handlers
 - Stall Tracker
 - Stowed Item Model
-- API Exception Models
 - Library API Methods
-- Burnin Handler Tests
-- Vault Handlers
+- Auth API Fakes
+- Hardware Encoder Selection
+- Playback Event Persistence
+- Utility Unit Tests
 - Offline Recovery Tests
-- Device Profile Management
-- Transcode Quality Levels
-- App Providers Bootstrap
-- Session Auth Actions
-- Browse Entry Model
+- PiP and Focus Ring Tests
+- Browse Entry Models
 - Mobile CI Pipeline
-- Beacon Stream Handler
-- Poster Gradient Utilities
+- Device Preferences Sync
 - Offline Progress Queue
 - Media Item Detail Model
-- Playback Delivery Model
-- Transcode Capability Model
+- Playback Delivery Models
+- Transcode Capability Flags
 - Stow Controller
+- Playback Progress Handlers
 - FFmpeg Manifest Tests
 - VTT Subtitle Parser
-- Subtitle Track Model
-- Live Refresh Providers
-- Detail Refresh After Play
-- Playback Planning Handler
-- Transcode Scheduler
-- UI Color Tokens
-- TypeScript Build Config
-- Dialog and Account View
-- API Request and Response Models
-- Client Trace Context
-- Continue Item Model
-- TV Focus Widget
-- Add to Vault Feature
-- Event Hub Pub/Sub
+- Subtitle Track Models
+- Library Scan Scheduler
+- Auth Controller Bootstrap
+- Argosy Color Tokens
+- Frontend TypeScript Config
+- Account Management UI
+- Shared API Data Models
+- Device Client Tracing
+- Token Secure Storage
+- Burn-In Transcode Tests
+- Continue Watching Item Model
+- TV Focusable Widget
+- Add To Vault Feature
+- Pub/Sub Event Bus
 - API Client Providers
-- Healthcheck and Main Entry
-- Library Request Models
+- FFmpeg Transcode Args
+- Audio Track Transcoding
 - Link Status Response
-- Android Main Activity
-- API Error Model
-- Library Stow Handler
-- API Error and Provider
-- TMDB Adaptive Rate Test
-- Episode Season Matcher
-- Health Response Model
-- Profile View State
-- Session Restart Gate
+- Android PiP MainActivity
 - Device Rename Request
+- Beacon Stream Handlers
+- Playback Event Tests
+- Provider Error Mapping
+- TMDB Adaptive Rate Tests
+- Season Episode Matcher
+- Health Response Model
+- Profile Management UI
+- Restart Gate Session
+- Library Route Handlers
 - Session Registry
-- Track Selection Sheet
+- Transcode Quality Rungs
+- Audio Track Sheet
 - Stow File Store
-- Episode Mapping Tests
-- Subtitle Extraction and Repair
-- Browse Filter State
+- Playback Host Tests
+- Argosy Theme Tokens
+- Auth Pin Pairing Controller
+- File Download Handler
+- Response Silence Limit Client
+- Season Match Tests
+- Subtitle Extract Tests
+- Browse Filter Model
 - Facet Model
-- Home Layout Model
-- Next Episode Retry Test
-- Device Settings Controller
+- Next Episode Retry Tests
 - Auth API Client
-- Service Token Auth
-- Hardware Encode Capabilities
+- Hardware Encoder Capabilities
 - FFmpeg Package Args
-- FFmpeg Local Runner
 - Service Auth Tests
-- NFO Metadata Parsing
-- Language and Subtitle Tracks
-- Transcode Rung Control
+- Subtitle Language Service
 - Device Model
 - Episode Summary Model
 - Playback Session Model
 - TMDB Scan Stats Model
 - Vault Detail Model
-- Seek Restart Race Test
-- OpenAPI Schema Definitions
+- Seek Restart Race Tests
+- API Schema Definitions
 - iOS App Delegate
-- Auth Link Health Provider
+- Content Scanner Keys
 - TMDB Episode Group Tests
-- Server Middleware
-- Device Pairing Screen
-- Auth Controller
+- Server Middleware Tests
+- Library File Scanner
+- FFmpeg Backend Runner
 - Media Session State
+- API Helper Utilities
 - On Deck Item Model
 - Series Detail Model
 - API Client Core
-- App Router
-- Project Documentation
-- Device Registration Model
+- App Router Configuration
+- Project Documentation Index
+- Beacon Event Model
+- Device Registration Request
 - Media Item Summary Model
 - Vault Model
 - Beacon Live Progress
-- Shared API Response Types
-- Media Classification Parser
-- Playback Breakpoints and Tests
+- API Response Models
+- Media File Classifier
 - Argosy Mark Widget
 - Account Summary Model
 - Series Summary Model
-- Player Controls Autohide
+- Player Controls Autohide Tests
+- Service Token Auth
 - Ballast Cache Sweeper
-- Ballast Sweep Tests
-- Library Scanner
-- Architecture Concepts and Docs
+- Ballast Sweeper Tests
+- Server Discovery Bonjour
+- Argosy Main Entry
+- Architecture Concepts Docs
 - Frontend Dev Dependencies
 - Health Probe Client
-- Client Identity Header
+- Transcode Handler Tests
 - Scan Library Result Model
 - Detail UI Components
 - Login View
-- Auth and Device Registration
-- Audio Handler
-- Flutter App Dependencies
+- Audio Handler Session
+- Scan Local Filesystem
+- Flutter Dependencies
 - Media Card Widget
-- File Identity Live Items
-- TMDB Metadata Provider
+- File Identity Keys
+- Scanner Tests
+- Metadata Provider Service
 - OpenSubtitles Client
 - Subtitle Service Tests
-- Player Error Overlay
+- Player Error Overlay Tests
+- Client Identity Header
+- Live Beacon Refresh
+- Media Session State Tests
+- Controls Visibility Timer
 - Link Device Sheet
-- Picture in Picture
+- Picture-in-Picture Control
 - Scan Status Model
 - Session Model
 - Unmapped Season Model
-- TV Landing Focus Test
-- App Config Loader
-- Frontend Runtime Dependencies
-- VTT Subtitle Tests
-- Device Capabilities
+- TV Landing Focus Tests
+- Argosy Theme System
+- Session Recovery Logic
+- Config Loading & Parsing
+- Frontend JS Dependencies
+- VTT Subtitle Parsing
+- Playback Planning & Codecs
+- HTTP Handler Middleware
+- Request Classification & Limits
+- Device Capability Detection
 - Media Item Page Model
-- Model Library Data Model
 - Play State Model
 - Profile Summary Model
 - Progress Update Model
 - Season Summary Model
 - Series Page Model
 - Transcode Cache Stats Model
-- Project Entry Points
-- SPA Handler Caching
-- Beacon Stream Library
-- TMDB Retry Logic
-- Scan API Handlers
+- Stow Retry Integration Test
+- Account Audit Management
+- Project Entrypoint & Infrastructure
+- SPA Handler & Caching
+- App Bootstrap & Routing
+- Beacon Stream Tests
+- TMDB Retry & Backoff Tests
+- Scan Handler & Status
+- NFO File Parsing
 - Quality Level Integration Tests
 - Transcode API Client
-- Transcode Client Flags
-- Account Create Request
-- Create Vault Request
-- Device Reference Model
+- Transcode Client & Controller
+- Account Create Request Model
+- Create Vault Request Model
+- Device Ref Model
 - Login Request Model
 - Ping Response Model
 - Transcode Progress Model
-- Update Vault Request
-- User Profile Model
-- Media Session State
-- Device Link Auth
+- Update Vault Request Model
+- Device Link Auth Flow
 - Service Token CLI
-- Account Create Response
-- Device Registration Response
-- Device Switch Request
-- Link Start Request
-- Link Start Response
+- Browse & Search Repository
+- API Client Utilities
+- Account Create Response Model
+- Add Vault Item Request Model
+- Device Registration Response Model
+- Device Switch Request Model
+- Link Start Request Model
+- Link Start Response Model
 - Login Response Model
-- Password Change Request
+- Password Change Request Model
+- Profile Update Request Model
 - Search Results Model
 - Sessions Summary Model
 - Stow Request Model
 - Transcode Capabilities Model
-- Local Filesystem Storage
-- Health Check Handlers
+- Healthcheck Handler Tests
 - Stow API Client
-- Reorder Vault Request
-- Watched Bulk Result
+- Password Reset Response Model
+- Reorder Vault Request Model
+- Watched Bulk Result Model
 - Watched Update Model
 - OpenAPI Code Generation
-- SPA Fullscreen Handling
-- Account Provisioning Logic
-- Player Debug Controls
-- FFmpeg Version Pinning
-- Beacon Event Model
-- Subtitle Burn-In Tests
-- Hardware Encoder Selection
-- Browse Repository
-- API Authentication
+- Vue App & Fullscreen Logic
+- Account Management Store
+- Player Debug & Session Helpers
+- Device Registration Auth
+- Project Conventions & Pins
+- Poster Card Widget
+- Transcode Quality Handler Tests
+- Burn-In Subtitle Tests
+- API Authentication Helpers
 - Up Next Detection
-- App Entry Point
-- Library Ownership Cache
-- Service Token Storage
-- Full-Text Search Store
-- Media File Probing
+- App Entry & Media Session
+- Account Ownership & Cache
+- Service Token Auth Tests
+- Search Store & Query
+- Media File Probe Parsing
 - System API Client
-- Web Build Scripts
+- Frontend Build Scripts
 - Next Episode Lookup
 - Playback Event Types
+- Year Match Tests
 - Route Recording Middleware
+- Stow Planning Logic
+- Media Source Abstraction
 - Movie Hash Utility
 - Stream URL Builder
-- Session Duration Pinning
-- Write Gate Progress
-- Saved Progress Reader
-- Transcode API Docs
-- Client Write Tracker
-- Playback Event Queue
-- Player Feature Tickets
-- Subtitle Service
+- Write Gate Progress Tracking
+- Saved Progress Read Tests
+- Transcode API Surface
+- Client Tracker Store
+- Healthcheck CLI Command
+- Changelog & Release Notes
+- Catalog & Stream Tests
+- Library Override Application
+- VTT Subtitle Service
 - Build Version Identity
-- URL Profile Controllers
-- Architecture Map Checker
-- VTT Subtitle Formatting
-- Browse Facets
-- HTTP Server Middleware
-- Stow API Docs
-- App Theme System
-- PR Review Workflows
-- Player Parity Docs
+- Architecture Map Validation
+- VTT Parsing Utilities
+- Facet Filtering Store
+- HTTP Server Middleware Wiring
+- Stow API Surface
+- PR Review Workflow
+- Player Parity Documentation
 - Library Identity Tests
-- Server Health Handlers
-- Account API Models
-- Playback Info Models
-- System API Docs
-- Link Health Recovery
-- App Routes Navigation
+- Playback Context Handlers
+- HTTP Handler Tests
+- Account Auth Models
+- Playback Info Validation
+- OpenAPI System API
+- Link Health & Request Limits
+- DB Migration Tests
+- App Build Routes
 - App Icon Assets
 - Device Caption Preferences
 - Movie List Params
 - Series List Params
-- Stow Job Model
+- Stow Job State
 - Project Overview Screenshots
 - Catalog Ownership Store
-- Catalog Test Context
 - Event Deduplication Logic
-- Genre Names Tests
-- HTTP Response Writer Wrapper
-- HTTP Basic Auth Client
+- Genre Name Utilities
+- HTTP Response Recording
+- Offline Playback Setup
+- HTTP Basic Auth
 - OpenAPI Generator Config
 - Release Please Config
 - Web Package Config
-- Media Search Result Models
-- Dev Stack Services
-- OpenAPI Spec Helpers
+- Browse Filter Theme
+- Media Search Models
+- Dev Docker Stack
+- OpenAPI Spec Endpoints
 - Auth Middleware Tests
-- HTTP Response Utilities
-- HTTP Utilities Tests
-- Session Handler Methods
-- iOS Launch Image Assets
-- Offline Stow Queue Store
-- OAuth Client Auth
-- Prettier Code Format Config
-- Create Library Request Model
+- HTTP Response Helpers
+- HTTP Helper Tests
+- Browse Filter Tests
+- Session List Handlers
+- iOS Launch Images
+- Stow Queue Store
+- Responsive Breakpoints
+- OAuth Token Auth
+- Prettier Config
+- Library Creation Request
 - Health Response Model
-- Invalid Param Format Error
-- Link Status Response Model
+- Invalid Param Error
+- Link Status Response
 - Required Header Error
-- Unescaped Cookie Param Error
+- Cookie Param Error
 - Unmarshaling Param Error
 - Vault Entry Model
-- Auth Login API
-- App Icon Assets
-- HLS Playback Start Tickets
-- Credits Lead Test
-- Brand App Icon Assets
+- Login API Models
+- App Brand Icons
+- HLS Playback Start Position
+- Scheduler Scan Tests
+- Credits Lead Tests
+- App Icon Variants
+- Pin Pairing Controls
 - Seed Sample Script
 - Transcode Start Tests
-- Media Item Page Models
-- Too Many Values Error
-- Media Item Detail API
+- Media Item Models
+- Too Many Params Error
+- Media Item API
 - Playback Info API
-- Play State Progress API
+- Progress Playback API
 - Series Detail API
-- Vault API Model
+- Vault API
 - Black Logo Assets
 - White Logo Assets
 - Timing Safe Sign In
@@ -364,97 +386,96 @@
 - Preferred Language Fold
 - HEVC Hardware Decode
 - Library Error Handling
-- Image Subtitle Burn In
-- Graphify CI Workflow
-- Media Session Target
-- Node Types Dependency
-- Vue ESLint TypeScript Config
-- Vue TSC Dependency
-- Vue Type Declarations
-- Report Progress Tests
-- Account Model
-- Device Model
+- Image Subtitle Tracks
+- Graphify CI Knowledge Graph
+- Node Type Definitions
+- Vue ESLint TypeScript
+- Vue TypeScript Compiler
+- Vue Environment Types
+- Progress Report Tests
+- Account API Model
+- Device API Model
 - Library Browse Screenshot
 - HLS Player Screenshot
 - Search Browse Screenshot
-- Account Lifecycle Admin
-- Scoped Service Token Sessions
-- Live Play State Beacon
-- Role Scoped Device Fleet
-- Graphify Knowledge Graph Adoption
-- Mobile Offline Downloads
-- Queue Stall Reports
+- Account Admin Audit Log
+- Scoped Service Tokens
+- Beacon Live Push
+- Device Fleet Management
+- Knowledge Graph Adoption
+- Offline Stow Downloads
+- Stall Report Queue
 - Account Profile Management
-- Image Subtitle Transcoding
+- Image Subtitle Burn In
 - HEVC Codec Negotiation
-- HLS CMAF Bitrate Ladder
+- HLS Bitrate Ladder
 - Android TV Foundation
-- Web Seek Bar Scrub
-- Playlist No Store Cache
-- Player Back Navigation
-- Cast And Credits
-- Series In Progress Season
-- No Secure Context APIs
+- Web Seek Bar
+- Playlist Cache Control
+- Back Navigation Behavior
+- Cast and Credits Display
+- Series Season Entry
+- Web API Security Constraints
 - Code Pairing Feature
-- Remaining Time Scrubber
-- Client Buffer Depth
-- Episode Title Header
-- HEVC 10 Bit Transcode
-- Picker Viewport Bounds
-- Embedded Subtitle Track Priority
+- Playback Scrubber Controls
+- Client Buffer Management
+- Episode Header Display
+- HEVC Bit Depth Transcoding
+- Viewport Picker Positioning
+- Subtitle Track Priority
 - VTT Cache Garbage Collection
 - Episode Identity Deduplication
-- ABR Top Rung Open
-- Release Transcode On Death
+- ABR Top Rung Start
+- Transcode Host Failover
 - HTTPS Address Probing
 - Up Next Countdown
-- Prefs Partial Save
+- Preferences Field Persistence
 - Bounded Recovery Retries
-- Stow Mobile Downloads
-- Pin Duration Seek
+- Mobile Stow Feature
+- Seek Duration Pinning
 - Audio Button Control
-- Playback Rebuffer Behavior
+- Rebuffer Auto Resume
 - Caption Styling Position
-- Seek on Remux Resume
+- Resumed Remux Seek
 - Mobile Playback Controls
-- Session Progress Tracking
+- Session Idle TTL
 - Auth Owner Logic
 - Media Source Module
-- Catalog Metadata Enrichment
+- Catalog Enrichment Module
 - Subtitle Path Module
 - Mobile Analysis Options
-- Android App Icon
-- iOS App Icon 20pt 1x
-- iOS App Icon 20pt 2x
-- iOS App Icon 20pt 3x
-- iOS App Icon 29pt 1x
-- iOS App Icon 29pt 2x
-- iOS App Icon 29pt 3x
-- iOS App Icon 40pt 1x
-- iOS App Icon 40pt 2x
-- iOS App Icon 40pt 3x
-- iOS App Icon 60pt 2x
-- iOS App Icon 60pt 3x
-- iOS App Icon 76pt 1x
-- iOS App Icon 76pt 2x
-- iOS App Icon 83pt 2x
-- Argosy API Analysis
-- Argosy API Package Config
+- Android App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- iOS App Icons
+- API Analysis Options
+- API Package Config
 - Mobile Client Docs
 - Account Model
 - Account Summary Model
-- Nullable Bool Type
+- Boolean Type Definition
 - Browse Filter Model
-- API Client Model
+- Client Model
 - Continue Item Model
 - Device Model
 - Device Preferences Model
 - Device Reference Model
-- Duration Type
+- Duration Model
 - Facet Model
 - File Model
 - Library Model
-- Map Type
+- Map Type Definition
 - Media Item Detail
 - Media Item Summary
 - On Deck Item
@@ -472,10 +493,11 @@
 - Transcode Session Model
 - User Preferences Model
 - Vault Model
-- Argosy Go Module
+- Go Module Root
 - OpenAPI Codegen Config
 - Web SPA Entry
 - Vite Build Config
+- Auto Args Golden Tests
 
 ## God Nodes (most connected - your core abstractions)
 1. `Request` - 153 edges
@@ -519,1318 +541,1393 @@
 - **CLAUDE.md Blocking Invariants (Plan Review Check 2)** — concept_audit_writes_outlive_request, concept_wrong_password_403, concept_signin_timing, concept_reset_revokes_devices, concept_delete_account_refuses_owners, concept_instance_ownership, concept_no_secure_context_apis, concept_playlists_uncacheable, concept_transcode_session_reap, concept_one_ffmpeg_version, concept_hardware_encode_vaapi [EXTRACTED 1.00]
 - **Playback Path Shape Checks (Plan Review Check 3)** — concept_playback_manifest_shape, concept_session_id_key_fields, concept_remux_transcode_diverge, internal_transcode_ffmpeg, internal_transcode_transcode, internal_transcode_session_identity_test, internal_transcode_package [EXTRACTED 1.00]
 - **OpenAPI Spec Fans Out to Generated Consumers** — proto_openapi_argosy, internal_api_argosy_gen, web_src_api_schema, mobile_argosy_packages_argosy_api [EXTRACTED 1.00]
+- **Shared Playback Lifecycle Fixes with Client Parity Gaps** — docs_player_parity_argy103, docs_player_parity_argy107, docs_player_parity_argy334, docs_player_parity_argy348, docs_player_parity_argy349 [INFERRED 0.85]
+- **Mobile Client Gap Tickets Identified by ARGY-233 Audit** — docs_player_parity_argy252, docs_player_parity_argy253, docs_player_parity_argy254, docs_player_parity_argy255, docs_player_parity_argy256, docs_player_parity_argy257 [EXTRACTED 0.95]
+- **Web Client Gap Tickets (ARGY-232, ARGY-233 audit)** — docs_player_parity_argy232, docs_player_parity_argy348, docs_player_parity_argy349, docs_player_parity_argy334 [EXTRACTED 0.90]
 - **Device Pairing / Code-Link Flow** — argosy_api_startlink, argosy_api_getlinkstatus, argosy_api_approvelink, argosy_api_registerdevice, argosy_api_switchdeviceprofile [INFERRED 0.88]
 - **Playback Lifecycle (start → track → report → stop)** — argosy_api_getplaybackinfo, argosy_api_streamitem, argosy_api_reportprogress, argosy_api_reportplaybackevent, argosy_api_beaconstream, argosy_api_listplaybacksessions [INFERRED 0.85]
 - **HLS Transcode Session Lifecycle** — argosy_api_starttranscode, argosy_api_gettranscodefile, argosy_api_listtranscodesessions, argosy_api_stoptranscode, argosy_api_gettranscodecache, argosy_api_gettranscodecapabilities [EXTRACTED 0.92]
 - **Mobile Playback Core Dependencies** — dep_better_player_plus, dep_audio_service, dep_wakelock_plus [EXTRACTED 0.90]
 - **Argosy Brand Icon Assets (SVG + PNG Favicons)** — web_public_argosy_mark_svg, web_public_apple_touch_icon, web_public_favicon_16x16, web_public_favicon_32x32, web_public_favicon_48x48, web_public_favicon_512x512 [INFERRED 0.95]
-- **Shared Playback Lifecycle Fixes with Client Parity Gaps** — docs_player_parity_argy103, docs_player_parity_argy107, docs_player_parity_argy334, docs_player_parity_argy348, docs_player_parity_argy349 [INFERRED 0.85]
-- **Mobile Client Gap Tickets Identified by ARGY-233 Audit** — docs_player_parity_argy252, docs_player_parity_argy253, docs_player_parity_argy254, docs_player_parity_argy255, docs_player_parity_argy256, docs_player_parity_argy257 [EXTRACTED 0.95]
-- **Web Client Gap Tickets (ARGY-232, ARGY-233 audit)** — docs_player_parity_argy232, docs_player_parity_argy348, docs_player_parity_argy349, docs_player_parity_argy334 [EXTRACTED 0.90]
 
-## Communities (474 total, 142 thin omitted)
+## Communities (496 total, 145 thin omitted)
 
-### Community 0 - "Playback Controller Audio"
+### Community 0 - "Video Playback Controller"
 Cohesion: 0.01
 Nodes (178): argosy_audio_handler.dart, BetterPlayerController?, BetterPlayerController? get, BetterPlayerNotificationConfiguration get, BoxFit, class PlaybackController extends, double get, _accruePlayed (+170 more)
 
-### Community 1 - "Stream Token Management"
+### Community 1 - "Stream Session Management"
 Cohesion: 0.02
 Nodes (137): getToken(), measuredBandwidth(), putPreferences(), rememberBandwidth(), reportProgress(), stopTranscode(), streamUrl(), subtitleUrl() (+129 more)
 
-### Community 2 - "Account Lifecycle Router"
-Cohesion: 0.06
-Nodes (110): actorOf, auditEntry, ctxKey, Invariant: Audit Writes Outlive the Request, Invariant: Wrong Password is 403 Never 401, Router, AccountSummary, Store (+102 more)
+### Community 2 - "Account Auth Routing"
+Cohesion: 0.07
+Nodes (99): actorOf, ctxKey, Invariant: Wrong Password is 403 Never 401, Router, Account, Context, ResponseRecorder, Session (+91 more)
 
-### Community 3 - "Player UI Components"
+### Community 3 - "Library Browse Filtering"
 Cohesion: 0.02
-Nodes (104): BorderRadius?, Color, CustomPainter, hatch_pattern.dart, IconData, build, child, onBack (+96 more)
+Nodes (95): ../browse/browse_repository.dart, browse_filter.dart, ../browse/media_card.dart, dynamic get, library_controller.dart, library_filter_sheet.dart, ProfileEpoch, applyGenre (+87 more)
 
-### Community 4 - "File Server Browse Layout"
+### Community 4 - "Player UI Theme"
 Cohesion: 0.02
-Nodes (103): Directory, _FileServer, GridView, ListTile, StowStore, StowApi, _compact, _expanded (+95 more)
+Nodes (88): argosy_theme.dart, BorderRadius?, Color, CustomPainter, build, child, onBack, PlayerModalShell (+80 more)
 
-### Community 5 - "Auth Bootstrap Token Store"
+### Community 5 - "Home Browse Layout"
 Cohesion: 0.02
-Nodes (97): _Beacon, TokenStore, baseUrl, _boot, c, clearToken, getCurrentSession, hasToken (+89 more)
+Nodes (93): _Browse, GridView, HomeData, _compact, _expanded, getSeries, main, pumpAt (+85 more)
 
-### Community 6 - "Library Browse Filter"
-Cohesion: 0.03
-Nodes (80): browse_filter.dart, library_controller.dart, library_filter_sheet.dart, applyGenre, build, clearFacets, filter, libraryFacetsProvider (+72 more)
+### Community 6 - "Network Storage API"
+Cohesion: 0.02
+Nodes (91): dart:io, _FileServer, ListTile, StowStore, _channel, current, NetworkType, parse (+83 more)
 
 ### Community 7 - "TV Caption Settings"
 Cohesion: 0.03
 Nodes (87): _AboutRow, _ActionRow, active, autofocus, background, _captionBackgrounds, _captionColors, _CaptionColourPicker (+79 more)
 
-### Community 8 - "Home Media Cards"
+### Community 8 - "Home Content Providers"
 Cohesion: 0.03
-Nodes (82): ../account/account_sheet.dart, ../api/artwork.dart, ../browse/continue_card.dart, ../browse/media_poster_card.dart, ConsumerWidget, _Hero, home_providers.dart, media_card.dart (+74 more)
+Nodes (81): ../account/account_sheet.dart, ../api/artwork.dart, ../browse/continue_card.dart, ../browse/media_poster_card.dart, ConsumerWidget, _Hero, home_providers.dart, artworkResolverProvider (+73 more)
 
-### Community 9 - "Stow Downloader Engine"
+### Community 9 - "Artwork and Episode Progress"
+Cohesion: 0.03
+Nodes (77): Completer, ArtworkResolver, _baseUrl, call, copy, DevicePreferencesCopy, last, lastTouched (+69 more)
+
+### Community 10 - "Stow Downloader Engine"
 Cohesion: 0.02
 Nodes (85): downloader.dart, absolute, _active, _activeDone, activeJob, _apiTimeout, baseUrl, _bytesOnDisk (+77 more)
 
-### Community 10 - "Proxy Rate Limiter"
+### Community 11 - "Proxy Rate Limiting"
 Cohesion: 0.05
 Nodes (64): Config, controlRequest, gate, limiter, lockedBuf, Mode, Proxy, Rule (+56 more)
 
-### Community 11 - "Detail API Providers"
+### Community 12 - "Beacon Retry Client"
 Cohesion: 0.03
-Nodes (79): add_to_vault.dart, ../api/api_providers.dart, ../auth/profile_scope.dart, detail_providers.dart, detail_widgets.dart, generation, id, session (+71 more)
+Nodes (79): _Beacon, beacon_event.dart, dart:async, dart:ui, ../features/stow/downloader.dart, false, isTransientError, worthAnotherTry (+71 more)
 
-### Community 12 - "Server API Route Handlers"
+### Community 13 - "Server API Handler Wrappers"
 Cohesion: 0.10
 Nodes (4): ServerInterfaceWrapper, ResponseWriter, Handler(), Request
 
-### Community 13 - "Browse Metadata Formatting"
+### Community 14 - "Browse Filter and Metadata"
 Cohesion: 0.04
 Nodes (74): describeLoadError(), episodeLabel(), formatTitle(), BrowseFilter, Facet, filterQuery(), GENRES, getFacets() (+66 more)
 
-### Community 14 - "Library API Client"
+### Community 15 - "Detail Item Actions"
+Cohesion: 0.03
+Nodes (75): _Actions, add_to_vault.dart, ../auth/profile_scope.dart, detail_providers.dart, detail_widgets.dart, api, container, context (+67 more)
+
+### Community 16 - "TV Focus Navigation"
+Cohesion: 0.03
+Nodes (74): FocusNode, InheritedWidget, _EpisodeRow, _Hero, autofocus, build, focusNode, icon (+66 more)
+
+### Community 17 - "Library API Client"
 Cohesion: 0.03
 Nodes (75): addVaultItem, addVaultItemWithHttpInfo, apiClient, beaconStream, beaconStreamWithHttpInfo, createLibrary, createLibraryWithHttpInfo, createVault (+67 more)
 
-### Community 15 - "Stale Transcode Job Tests"
+### Community 18 - "Token Auth Bootstrap"
+Cohesion: 0.03
+Nodes (69): TokenStore, baseUrl, _boot, c, clearToken, getCurrentSession, hasToken, load (+61 more)
+
+### Community 19 - "Stale Job State Tests"
 Cohesion: 0.07
 Nodes (47): State, fixture, T, TestEncodeFinishingAfterReplacementFails(), TestGetReportsStalePackage(), TestPendingJobFailsBeforeEncoding(), TestRequestRepackagesStaleJob(), TestSupersededWorkerCannotFinishResetJob() (+39 more)
 
-### Community 16 - "Device Preferences Copy"
-Cohesion: 0.03
-Nodes (67): copy, DevicePreferencesCopy, last, lastTouched, resumeIndex, _touched, containerOf, _detail (+59 more)
-
-### Community 17 - "Episode Format Utilities"
+### Community 20 - "Episode Format Utilities"
 Cohesion: 0.04
 Nodes (56): episodeHeader(), episodeName(), formatClock(), formatRelative(), formatRuntime(), seasonCountLabel(), yearLabel(), setPage() (+48 more)
 
-### Community 18 - "Effective Metadata Merging"
+### Community 21 - "Auth and Account Sheet"
+Cohesion: 0.04
+Nodes (70): ConsumerState, ConsumerStatefulWidget, baseUrlProvider, transcodeApiProvider, fleetDevicesProvider, AccountSheet, build, _buildSheet (+62 more)
+
+### Community 22 - "Effective Metadata Merging"
 Cohesion: 0.07
 Nodes (47): backdropURL(), decodeMap(), effectiveCast(), effectiveGenres(), effectiveOverview(), effectiveRating(), effectiveTitle(), effectiveYear() (+39 more)
 
-### Community 19 - "HTTP Request Retry Probes"
-Cohesion: 0.03
-Nodes (64): ClientException, http.RequestAbortedException, RequestSilenceException, health, main, probes, pump, _pumpAndTap (+56 more)
+### Community 23 - "Provider Dependency Imports"
+Cohesion: 0.04
+Nodes (61): ../account/account_providers.dart, account_providers.dart, ../api/link_health.dart, ../../api/stream_urls.dart, ../api/transient_error.dart, AsyncValue, ../auth/auth_controller.dart, ../beacon/beacon_providers.dart (+53 more)
 
-### Community 20 - "TV Keyboard Focus"
-Cohesion: 0.03
-Nodes (64): FocusNode, InheritedWidget, _EpisodeRow, _Hero, autofocus, autofocusFirst, build, createState (+56 more)
-
-### Community 21 - "Database Migration Tests"
-Cohesion: 0.06
-Nodes (47): Context, Pool, Migrate(), Open(), T, TestMigrate(), T, TestFacets() (+39 more)
-
-### Community 22 - "Offline Progress Queue"
-Cohesion: 0.03
-Nodes (59): _FakeLibraryApi, OfflineProgressQueue, LibraryApi, _Library, _Library, _FakeLibraryApi, _Queue, _Queue (+51 more)
-
-### Community 23 - "Playback API Client"
+### Community 24 - "Playback API Types"
 Cohesion: 0.04
 Nodes (58): ApiError, createLibrary(), deleteLibraryById(), ContinueItem, DevicePreferences, getNextEpisode(), getPlaybackInfo(), getPreferences() (+50 more)
 
-### Community 24 - "API Client Tests"
-Cohesion: 0.03
-Nodes (54): main, main, client, _controller, _FakeAuthApi, _fullPrefs, main, saved (+46 more)
-
-### Community 25 - "Search Screen Providers"
-Cohesion: 0.04
-Nodes (65): ../browse/browse_repository.dart, ../browse/media_card.dart, ConsumerStatefulWidget, _Body, _Actions, _PlayerView, _TvPlayerView, build (+57 more)
-
-### Community 26 - "Add To Vault UI"
+### Community 25 - "Vault Add Component"
 Cohesion: 0.05
 Nodes (53): components, add(), closeMenu(), createAndAdd(), creating, editable(), flash, flashAdded() (+45 more)
 
-### Community 27 - "Home Error States"
-Cohesion: 0.04
-Nodes (55): HomeData, _generic, main, _pump, pumpAndSettle, pumpWidget, _raw, _serverProblem (+47 more)
-
-### Community 28 - "Auth API Client"
+### Community 26 - "Auth API Client"
 Cohesion: 0.03
-Nodes (57): apiClient, approveLink, approveLinkWithHttpInfo, changePassword, changePasswordWithHttpInfo, createAccount, createAccountWithHttpInfo, createProfile (+49 more)
+Nodes (58): apiClient, approveLink, approveLinkWithHttpInfo, AuthApi, changePassword, changePasswordWithHttpInfo, createAccount, createAccountWithHttpInfo (+50 more)
 
-### Community 29 - "Client Auth Middleware"
+### Community 27 - "API Client Middleware"
 Cohesion: 0.05
 Nodes (44): Invariant: No Secure-Context Browser APIs, api, authMiddleware, getInstallId(), setToken(), setUnauthorizedHandler(), $defs, operations (+36 more)
 
-### Community 30 - "TV Series Episode Screen"
+### Community 28 - "TV Series Episode Focus"
 Cohesion: 0.04
-Nodes (54): _EpisodeRow, FocusOnKeyEventCallback, active, _activeSeason, _busy, _combined, createState, didUpdateWidget (+46 more)
+Nodes (55): _EpisodeRow, FocusOnKeyEventCallback, active, _activeSeason, _busy, _combined, createState, didUpdateWidget (+47 more)
 
-### Community 31 - "Pin Pairing Controller"
+### Community 29 - "Search Screen Controller"
 Cohesion: 0.04
-Nodes (51): auth_controller.dart, baseUrl, code, connect, deviceName, dispose, error, _generation (+43 more)
+Nodes (53): searchQueryProvider, searchResultsProvider, build, cards, _controller, createState, _debounce, dispose (+45 more)
 
-### Community 32 - "Transient Error Handling"
+### Community 30 - "Series Detail Body"
 Cohesion: 0.04
-Nodes (48): dart:async, dart:convert, dart:io, dart:ui, FakeAsync, ../features/stow/downloader.dart, false, isTransientError (+40 more)
+Nodes (53): _Body, episode_progress.dart, EpisodeSummary get, length >, 1, active, _activeSeason, _BodyState (+45 more)
 
-### Community 33 - "Series Detail Episodes"
+### Community 31 - "Offline Library Queue"
 Cohesion: 0.04
-Nodes (52): episode_progress.dart, EpisodeSummary get, length >, 1, active, _activeSeason, _combined, _CombinedBadge (+44 more)
+Nodes (50): Directory, _FakeLibraryApi, OfflineProgressQueue, LibraryApi, _Library, _FakeLibraryApi, _Queue, _Queue (+42 more)
 
-### Community 34 - "TV Player Controls"
+### Community 32 - "Database Migration Facets"
+Cohesion: 0.08
+Nodes (36): Context, Pool, Migrate(), Open(), T, TestFacets(), T, TestGetItemEpisodeArtworkInheritsSeries() (+28 more)
+
+### Community 33 - "TV Player Controls"
 Cohesion: 0.04
 Nodes (51): activeIndex, _advanceToNext, _beginPlayback, _Control, _ControlChip, _controlIndex, _controller, _ControlRow (+43 more)
 
-### Community 35 - "Player Setup Capabilities"
-Cohesion: 0.04
-Nodes (49): AuthApi, _Auth, _FakeAuthApi, container, _FakeAuthApi, getDevicePreferences, getMediaItem, getPlaybackInfo (+41 more)
-
-### Community 36 - "Playback Event Encoding"
+### Community 34 - "Playback Event Encoding"
 Cohesion: 0.04
 Nodes (51): _, bufferedAheadSeconds, cause, cellular, decode, delivery, direct, durationMs (+43 more)
 
-### Community 37 - "Controls Visibility Tests"
+### Community 35 - "Request Silence Handling"
 Cohesion: 0.04
-Nodes (47): _hideAfter, main, make, _tick, async, beacon, build, container (+39 more)
+Nodes (47): ClientException, http.RequestAbortedException, RequestSilenceException, build, catalog, clientClosed, close, _closed (+39 more)
 
-### Community 38 - "Stow Service Runner"
+### Community 36 - "Transcode Rung Selection"
+Cohesion: 0.12
+Nodes (43): buildArgs(), rungsForCodec(), T, TestBoundedRungsRuling4(), TestBoundedRungsUnhintedIsTheLadder(), TestBuildTranscodeArgsEncodesOnlySurvivingRungs(), TestFallbackOnRemuxKeepsRungsEmpty(), TestFallbackReResolvesRungs() (+35 more)
+
+### Community 37 - "Stow Service Runner"
 Cohesion: 0.04
 Nodes (47): @pragma, ../../api/token_store.dart, StowRunner, cancel, _cancelButtonId, _channelId, _connect, dispose (+39 more)
 
-### Community 39 - "Session Identity Transcode"
+### Community 38 - "Session Identity Keys"
 Cohesion: 0.10
-Nodes (24): Check 3: sessionID Key Fields Must Be Stated, T, TestSessionIDGoldenUnhinted(), TestSessionIDKeysOnEffectiveRungs(), TestSessionIDRemuxDropsHints(), TestSessionIDScopedToSourceIdentity(), cleanDir(), FormatRungs() (+16 more)
+Nodes (25): Check 3: sessionID Key Fields Must Be Stated, rungHeights(), T, TestSessionIDGoldenUnhinted(), TestSessionIDKeysOnEffectiveRungs(), TestSessionIDRemuxDropsHints(), TestSessionIDScopedToSourceIdentity(), cleanDir() (+17 more)
 
-### Community 40 - "Library Request Handlers"
-Cohesion: 0.14
-Nodes (17): accountOf(), catalogOf(), handlers, ResponseWriter, isOwnerAdmin(), pagination(), parseFilter(), decodeJSON() (+9 more)
+### Community 39 - "Settings and Account Providers"
+Cohesion: 0.05
+Nodes (44): ../api/api_providers.dart, app_info.dart, link_device_sheet.dart, accountProfilesProvider, currentSessionProvider, devices, live, packageInfoProvider (+36 more)
 
-### Community 41 - "Stow Button UI"
+### Community 40 - "Stow Button UI"
 Cohesion: 0.06
 Nodes (44): List, _showRowSheet, build, _chooseScope, _confirmCancel, _confirmRemove, entries, fraction (+36 more)
 
-### Community 42 - "TV Pairing Screen"
+### Community 41 - "TV Pairing Screen"
 Cohesion: 0.04
 Nodes (46): _action, _active, autofocus, _backspace, baseUrl, build, _busy, _clear (+38 more)
 
-### Community 43 - "Home Content Providers"
+### Community 42 - "Home Screen Providers"
 Cohesion: 0.04
 Nodes (46): auth, backdropUrl, _buildGenreRows, _buildVaultRows, cards, cont, continueRow, _continueSubtitle (+38 more)
 
-### Community 44 - "File Download Handler"
-Cohesion: 0.05
-Nodes (44): Exception, Future, HttpServer, IOSink?, ApiFailure, cancel, _cancelled, _client (+36 more)
+### Community 43 - "Library Request Models"
+Cohesion: 0.04
+Nodes (47): _, CreateLibraryRequest, CreateLibraryRequestKindEnum, CreateLibraryRequestKindEnumTypeTransformer, decode, encode, fromJson, hashCode (+39 more)
 
-### Community 45 - "Browse Filter Tests"
+### Community 44 - "Detail Backdrop Widgets"
 Cohesion: 0.05
-Nodes (41): main, _FakeLibraryApi, getUserPreferences, listContinue, listFacets, listLibraries, listMovies, listOnDeck (+33 more)
+Nodes (44): IconData, backdropUrl, border, _boxFill, build, _busy, cast, CastRow (+36 more)
 
-### Community 46 - "Player Screen Setup"
+### Community 45 - "Player Screen Setup"
 Cohesion: 0.05
 Nodes (43): AnimationController, GlobalKey, playerSetupProvider, _advanceToNext, _beginPlayback, build, _controller, createState (+35 more)
 
-### Community 47 - "API Request Models"
+### Community 46 - "API Request Models"
 Cohesion: 0.05
 Nodes (39): AccountCreateRequest, AccountUpdateRequest, BeaconStreamParams, bearerAuthContextKey, CreateVaultRequest, DeprovisionAccountParams, DeviceRenameRequest, Error (+31 more)
 
-### Community 48 - "Stevedore Identity Tests"
-Cohesion: 0.18
-Nodes (27): blob(), Buffer, Context, Mutex, Pool, ReadCloser, T, newIdentityFixture() (+19 more)
-
-### Community 49 - "Transcode Build Args"
-Cohesion: 0.13
-Nodes (37): T, TestAutoArgsGolden(), buildArgs(), NewManager(), discardLogger(), Logger, T, newReq() (+29 more)
-
-### Community 50 - "Argosy Theme Tokens"
+### Community 47 - "Profile Create Request"
 Cohesion: 0.05
-Nodes (38): @immutable, argosy_colors.dart, argosy_tokens.dart, ArgosyTokens get, BuildContext, BrowseFilter, base, _body (+30 more)
+Nodes (40): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name, operator, ProfileCreateRequest (+32 more)
 
-### Community 51 - "Beacon Client Connection"
+### Community 48 - "Player Setup Tests"
 Cohesion: 0.05
-Nodes (39): beacon_event.dart, BonsoirDiscovery?, _attempt, _backoffFor, baseBackoff, BeaconClient, _closed, _connect (+31 more)
+Nodes (40): container, getDevicePreferences, getMediaItem, getPlaybackInfo, getProgress, _itemId, listSubtitles, main (+32 more)
 
-### Community 52 - "Token Secure Storage"
-Cohesion: 0.05
-Nodes (39): bool get, dart:math, FlutterSecureStorage, _baseUrl, bytes, clearToken, ensureInstallId, hasToken (+31 more)
-
-### Community 53 - "Encoder Codec Resolution"
-Cohesion: 0.11
-Nodes (24): Check 3: Playback Manifest Shape Must Be Stated, encoderFor(), resolveCodec(), ResolvedEncoder(), audioGroupVSM(), audioMaps(), bandwidthHint(), buildLadderArgs() (+16 more)
-
-### Community 54 - "TMDB Image Client"
+### Community 49 - "TMDB Image Client"
 Cohesion: 0.10
 Nodes (22): Int64, DownloadImage(), Client, Context, Duration, Limiter, Logger, Mutex (+14 more)
 
-### Community 55 - "Playback Event Tests"
-Cohesion: 0.11
-Nodes (36): handlers, ResponseRecorder, T, postPlaybackEvent(), TestEventDedupeBoundsAndExpiry(), TestPlaybackEventDistrustsImplausibleTime(), TestPlaybackEventLogsOriginalTimeAndNetwork(), TestPlaybackEventLogsRecovered() (+28 more)
+### Community 50 - "Blob Identity Tests"
+Cohesion: 0.19
+Nodes (26): blob(), Buffer, Context, Mutex, Pool, ReadCloser, T, newIdentityFixture() (+18 more)
 
-### Community 56 - "Profile Create Request"
+### Community 51 - "Playback Event Queue"
 Cohesion: 0.05
-Nodes (39): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name, operator, ProfileCreateRequest (+31 more)
+Nodes (40): PlaybackEventQueue, _Events, async, beacon, build, container, dispose, elapse (+32 more)
 
-### Community 57 - "Playback State Encoding"
+### Community 52 - "Encode Job Models"
 Cohesion: 0.05
 Nodes (41): _, complete, decode, encode, encoder, error, failed, fromJson (+33 more)
 
-### Community 58 - "Settings Screen Providers"
-Cohesion: 0.06
-Nodes (39): app_info.dart, link_device_sheet.dart, accountProfilesProvider, currentSessionProvider, packageInfoProvider, settingsControllerProvider, build, bytes (+31 more)
-
-### Community 59 - "Media Source Scanner"
-Cohesion: 0.14
-Nodes (28): C, Time, contentKey(), episodeKey(), Context, RawMessage, Scanner, Time (+20 more)
-
-### Community 60 - "Episode Format Utilities"
+### Community 53 - "Episode Format Helpers"
 Cohesion: 0.05
 Nodes (39): base, diff, ep, _episodeCode, episodeHeader, episodeLabel, episodeName, episodeRatingLabel (+31 more)
 
-### Community 61 - "Stow Item Encoding"
+### Community 54 - "Download Item Models"
 Cohesion: 0.05
 Nodes (40): _, bytes, createdAt, decode, downloadUrl, durationSeconds, encode, error (+32 more)
 
-### Community 62 - "Controls Visibility State"
-Cohesion: 0.05
-Nodes (38): controls_visibility.dart, PinPairingController, ControlsVisibility, ChangeNotifier, _bottomBar, build, _c, _centerControls (+30 more)
-
-### Community 63 - "Device Pairing Screen"
-Cohesion: 0.05
-Nodes (37): active, _BackLink, build, _buildStep, _busy, _codePhase, createState, _defaultDeviceName (+29 more)
-
-### Community 64 - "Account Models"
+### Community 55 - "Account Error Models"
 Cohesion: 0.05
 Nodes (35): Account, account, AccountConflictError, error, fromJson, hashCode, listFromJson, mapFromJson (+27 more)
 
-### Community 65 - "Player Providers Config"
+### Community 56 - "Movie Progress Tests"
+Cohesion: 0.05
+Nodes (36): _Api, c, _detail, getMediaItem, getProgress, main, progress, progressError (+28 more)
+
+### Community 57 - "Link Health Provider"
+Cohesion: 0.05
+Nodes (36): api_providers.dart, LinkState get, attach, _attached, _changes, _degrade, detach, dispose (+28 more)
+
+### Community 58 - "Player Provider Config"
 Cohesion: 0.05
 Nodes (36): Duration? timeout,
   bool, attempts, attemptTimeout, auth, displayModeHeightF, hevcF, hevcHardwareF, item (+28 more)
 
-### Community 66 - "API Request Limits"
+### Community 59 - "Player Controls UI"
 Cohesion: 0.06
-Nodes (35): http.BaseClient, _apiPrefix, catalog, classifyRequest, forClass, m, probe, production (+27 more)
+Nodes (35): controls_visibility.dart, _bottomBar, build, _c, _centerControls, controller, createState, dispose (+27 more)
 
-### Community 67 - "Detail Backdrop Widgets"
+### Community 60 - "Download Exception Types"
 Cohesion: 0.06
-Nodes (36): backdropUrl, border, _boxFill, build, _busy, cast, CastRow, child (+28 more)
+Nodes (34): Exception, HttpServer, ApiFailure, DownloadCancelled, DownloadHttpException, StowOutOfSpace, ApiException, body (+26 more)
 
-### Community 68 - "Link Health State"
-Cohesion: 0.06
-Nodes (35): LinkState get, attach, _attached, _changes, _degrade, detach, dispose, _disposed (+27 more)
-
-### Community 69 - "Device Preferences Model"
+### Community 61 - "Device Caption Preferences"
 Cohesion: 0.06
 Nodes (36): _, audioLanguage, bottom, captionBackground, captionColor, captionPosition, captionScale, decode (+28 more)
 
-### Community 70 - "Search Overlay UI"
+### Community 62 - "Search Overlay Component"
 Cohesion: 0.07
 Nodes (30): browse, Chip, facetChips, go(), hasQuery, hasResults, input, loading (+22 more)
 
-### Community 71 - "Playback Event Queue"
-Cohesion: 0.06
-Nodes (34): b, enqueue, _ensureFile, _entries, event, eventId, _file, _fileOverride (+26 more)
+### Community 63 - "Auth Service Interface"
+Cohesion: 0.15
+Nodes (15): comparePassword(), Store, Context, Device, DevicePreferences, ProfileSummary, Role, Session (+7 more)
 
-### Community 72 - "App Router Navigation"
+### Community 64 - "Async Health Probe Tests"
+Cohesion: 0.06
+Nodes (32): FakeAsync, health, main, probes, pump, _pumpAndTap, pumpWidget, retries (+24 more)
+
+### Community 65 - "Base URL Controller"
+Cohesion: 0.06
+Nodes (34): BaseUrlController, _BaseUrl, _Fixed, _FixedBase, _BaseUrl, build, c, dir (+26 more)
+
+### Community 66 - "API Exception Models"
+Cohesion: 0.06
+Nodes (32): code, innerException, message, stackTrace, toString, deviceName, fromJson, hashCode (+24 more)
+
+### Community 67 - "App Router Navigation"
 Cohesion: 0.06
 Nodes (33): ../features/auth/pairing_screen.dart, ../features/browse/media_card.dart, ../features/detail/movie_detail_screen.dart, ../features/detail/series_detail_screen.dart, ../features/home/home_screen.dart, ../features/library/library_screen.dart, ../features/player/player_screen.dart, ../features/search/search_screen.dart (+25 more)
 
-### Community 73 - "Stall Tracker"
+### Community 68 - "Vault Handlers"
+Cohesion: 0.15
+Nodes (13): accountOf(), deref(), Context, handlers, Store, ResponseWriter, Vault, VaultEntry (+5 more)
+
+### Community 69 - "Stall Tracker"
 Cohesion: 0.06
 Nodes (32): abandon, arm, _armed, bufferedAheadSeconds, bufferingEnd, bufferingStart, cause, causeWindow (+24 more)
 
-### Community 74 - "Stowed Item Model"
+### Community 70 - "Stowed Item Model"
 Cohesion: 0.06
 Nodes (32): bytes, copyWith, durationSeconds, episodeNumber, failure, fileName, fromJson, id (+24 more)
 
-### Community 75 - "API Exception Models"
-Cohesion: 0.06
-Nodes (30): code, innerException, message, stackTrace, toString, AddVaultItemRequest, fromJson, hashCode (+22 more)
-
-### Community 76 - "Library API Methods"
+### Community 71 - "Library API Methods"
 Cohesion: 0.06
 Nodes (32): LibraryApi.addVaultItem, LibraryApi.beaconStream, LibraryApi.createLibrary, LibraryApi.createVault, LibraryApi.deleteLibrary, LibraryApi.deleteVault, LibraryApi.getNextEpisode, LibraryApi.getScanStatus (+24 more)
 
-### Community 77 - "Burnin Handler Tests"
-Cohesion: 0.17
-Nodes (27): burnInFixture(), handlers, Mutex, ResponseRecorder, T, postTranscode(), TestStartTranscodeBurnsInSelectedTrack(), TestStartTranscodeRejectsUnburnableTrack() (+19 more)
+### Community 72 - "Auth API Fakes"
+Cohesion: 0.06
+Nodes (30): AuthApi, _Auth, client, _controller, _FakeAuthApi, _fullPrefs, main, saved (+22 more)
 
-### Community 78 - "Vault Handlers"
-Cohesion: 0.16
-Nodes (12): deref(), Context, handlers, Store, ResponseWriter, Vault, VaultEntry, scanVaultSummary() (+4 more)
+### Community 73 - "Hardware Encoder Selection"
+Cohesion: 0.08
+Nodes (15): isHardwareEncoder(), PinVAAPIDevice(), ResolvedEncoder(), T, TestEncoderForResolution(), TestIsHardwareEncoder(), TestNVENCEncoderPieces(), TestQSVEncoderPieces() (+7 more)
 
-### Community 79 - "Offline Recovery Tests"
+### Community 74 - "Playback Event Persistence"
+Cohesion: 0.06
+Nodes (31): b, enqueue, _ensureFile, _entries, event, eventId, _file, _fileOverride (+23 more)
+
+### Community 75 - "Utility Unit Tests"
+Cohesion: 0.06
+Nodes (24): main, main, main, _hideAfter, main, make, _tick, _ep (+16 more)
+
+### Community 76 - "Offline Recovery Tests"
 Cohesion: 0.06
 Nodes (30): advanced, atCapacity, attached, c, _duration, _error, failOnce, failUntilFatal (+22 more)
 
-### Community 80 - "Device Profile Management"
-Cohesion: 0.16
-Nodes (15): Store, Context, Device, DevicePreferences, Pool, ProfileSummary, Role, Session (+7 more)
-
-### Community 81 - "Transcode Quality Levels"
-Cohesion: 0.15
-Nodes (26): transcodeQuality(), audioBitrateFor(), levelRung(), ParseQuality(), qualityKey(), resolveRungs(), cat(), Mutex (+18 more)
-
-### Community 82 - "App Providers Bootstrap"
+### Community 77 - "PiP and Focus Ring Tests"
 Cohesion: 0.06
-Nodes (33): account_providers.dart, api_providers.dart, features/beacon/beacon_providers.dart, IconData get, isTv, ArtworkResolver, _baseUrl, call (+25 more)
+Nodes (28): fire, main, dx, dy, ep, _expectRingUnclipped, focusOffset, fromLTRB (+20 more)
 
-### Community 83 - "Session Auth Actions"
-Cohesion: 0.11
-Nodes (30): _Actions, _Body, ConsumerState, authApiProvider, libraryApiProvider, tokenStoreProvider, transcodeApiProvider, _confirmRetire (+22 more)
-
-### Community 84 - "Browse Entry Model"
+### Community 78 - "Browse Entry Models"
 Cohesion: 0.07
 Nodes (30): _, backdropUrl, decode, encode, entryId, fromJson, genres, hashCode (+22 more)
 
-### Community 85 - "Mobile CI Pipeline"
+### Community 79 - "Mobile CI Pipeline"
 Cohesion: 0.09
 Nodes (29): actions/checkout@v4, actions/setup-java@v4, android/key.properties Signing Config, ARGY-250: Play track versioning issue, ARGY-302: JDK version pin, ARGY-82: iOS TestFlight integration, Play Store Service Account JSON Secret, Android Upload Keystore (PKCS12) (+21 more)
 
-### Community 86 - "Beacon Stream Handler"
-Cohesion: 0.10
-Nodes (22): beaconHandler(), HandlerFunc, Store, Logger, Manager, Pool, Store, RegisterRoutes() (+14 more)
+### Community 80 - "Device Preferences Sync"
+Cohesion: 0.08
+Nodes (27): ../../api/device_preferences_copy.dart, AsyncNotifier, DevicePreferences get, authApiProvider, _confirmRetire, fetchAndStoreProfile, generation, id (+19 more)
 
-### Community 87 - "Poster Gradient Utilities"
-Cohesion: 0.07
-Nodes (25): devices, live, colors, _gradients, h, _hash, posterGradient, contentType (+17 more)
-
-### Community 88 - "Offline Progress Queue"
+### Community 81 - "Offline Progress Queue"
 Cohesion: 0.07
 Nodes (28): _adoptUnowned, at, durationSeconds, enqueue, _ensureFile, _file, _fileOverride, flush (+20 more)
 
-### Community 89 - "Media Item Detail Model"
+### Community 82 - "Media Item Detail Model"
 Cohesion: 0.07
 Nodes (28): backdropUrl, cast, container, durationSeconds, episodeNumber, episodeTitle, filePath, fromJson (+20 more)
 
-### Community 90 - "Playback Delivery Model"
+### Community 83 - "Playback Delivery Models"
 Cohesion: 0.07
 Nodes (29): _, audioCodec, container, decode, direct, directPlay, encode, fromJson (+21 more)
 
-### Community 91 - "Transcode Capability Model"
+### Community 84 - "Transcode Capability Flags"
 Cohesion: 0.07
 Nodes (29): _, auto, burnInSubtitle, decode, encode, fromJson, hashCode, hevc (+21 more)
 
-### Community 92 - "Stow Controller"
+### Community 85 - "Stow Controller"
 Cohesion: 0.08
 Nodes (27): ../auth/profile_sync.dart, build, cancel, _defaultSubtitleLine, _engine, _libraryApi, list, load (+19 more)
 
-### Community 93 - "FFmpeg Manifest Tests"
+### Community 86 - "Playback Progress Handlers"
+Cohesion: 0.22
+Nodes (10): decodeJSON(), deviceOf(), Context, handlers, Store, PlayState, ResponseWriter, Session (+2 more)
+
+### Community 87 - "FFmpeg Manifest Tests"
 Cohesion: 0.19
 Nodes (25): blankCodecPrivateParamSets(), codecsAttr(), ebmlSize(), genHEVCInBandParamSetSource(), genHEVCMultiAudioSource(), genMultiAudioSource(), T, hasEncoder() (+17 more)
 
-### Community 94 - "VTT Subtitle Parser"
+### Community 88 - "VTT Subtitle Parser"
 Cohesion: 0.07
 Nodes (27): _blankLine, blocks, dot, _drawing, end, _formatTs, h, _hasTiming (+19 more)
 
-### Community 95 - "Subtitle Track Model"
+### Community 89 - "Subtitle Track Models"
 Cohesion: 0.07
 Nodes (28): _, burnIn, decode, default_, embedded, encode, forced, fromJson (+20 more)
 
-### Community 96 - "Live Refresh Providers"
-Cohesion: 0.08
-Nodes (25): ../account/account_providers.dart, ../../api/stream_urls.dart, ../auth/auth_controller.dart, ../beacon/beacon_providers.dart, beacon_client.dart, ../detail/detail_providers.dart, ../home/home_providers.dart, ../library/library_controller.dart (+17 more)
-
-### Community 97 - "Detail Refresh After Play"
-Cohesion: 0.08
-Nodes (24): Completer, fetches, gate, gates, getSeries, main, _playAndClose, _pump (+16 more)
-
-### Community 98 - "Playback Planning Handler"
-Cohesion: 0.07
-Nodes (37): codecsFromTechnical(), decide(), Context, handlers, Store, ResponseWriter, isHEVC(), planPlayback() (+29 more)
-
-### Community 99 - "Transcode Scheduler"
+### Community 90 - "Library Scan Scheduler"
 Cohesion: 0.15
 Nodes (19): Context, Duration, Logger, Mutex, Pool, Time, UnmappedSeason, NewScheduler() (+11 more)
 
-### Community 100 - "UI Color Tokens"
+### Community 91 - "Auth Controller Bootstrap"
+Cohesion: 0.09
+Nodes (26): serverProbeProvider, tokenStoreProvider, adoptToken, AuthController, AuthStatus, _bootstrap, build, isPrivateHost (+18 more)
+
+### Community 92 - "Argosy Color Tokens"
 Cohesion: 0.07
 Nodes (26): accent, accentBg, accentBg2, accentHi, accentLine, accentSoft, ArgosyColors, bg (+18 more)
 
-### Community 101 - "TypeScript Build Config"
+### Community 93 - "Frontend TypeScript Config"
 Cohesion: 0.07
 Nodes (26): DOM, DOM.Iterable, env.d.ts, ESNext, node, src/**/*.d.ts, src/**/*.ts, src/**/*.vue (+18 more)
 
-### Community 102 - "Dialog and Account View"
+### Community 94 - "Account Management UI"
 Cohesion: 0.09
 Nodes (19): el, emit, onBackdropClick(), onClose(), props, Account, accounts, busy (+11 more)
 
-### Community 103 - "API Request and Response Models"
+### Community 95 - "Shared API Data Models"
 Cohesion: 0.09
 Nodes (25): AddVaultItemRequest, ContinueItem, DeviceRef, DeviceRegistrationRequest, DeviceSwitchRequest, EpisodeSummary, Library, MediaItemDetail (+17 more)
 
-### Community 104 - "Client Trace Context"
+### Community 96 - "Device Client Tracing"
 Cohesion: 0.12
 Nodes (19): clientStamp, Trace, traceKey, DeviceLabel(), Context, Mutex, SanitizeClient(), TraceFromContext() (+11 more)
 
-### Community 105 - "Continue Item Model"
+### Community 97 - "Token Secure Storage"
+Cohesion: 0.08
+Nodes (25): dart:math, FlutterSecureStorage, _baseUrl, bytes, clearToken, ensureInstallId, hasToken, hex (+17 more)
+
+### Community 98 - "Burn-In Transcode Tests"
+Cohesion: 0.20
+Nodes (21): burnInFixture(), Context, handlers, Mutex, ResponseRecorder, T, postTranscode(), TestStartTranscodeBurnsInSelectedTrack() (+13 more)
+
+### Community 99 - "Continue Watching Item Model"
 Cohesion: 0.08
 Nodes (25): backdropUrl, ContinueItem, durationSeconds, episodeNumber, episodeTitle, fromJson, hashCode, id (+17 more)
 
-### Community 106 - "TV Focus Widget"
+### Community 100 - "TV Focusable Widget"
 Cohesion: 0.08
 Nodes (24): ActivateIntent, FocusNode get, autofocus, borderRadius, build, child, createState, dispose (+16 more)
 
-### Community 107 - "Add to Vault Feature"
+### Community 101 - "Add To Vault Feature"
 Cohesion: 0.08
 Nodes (24): AddVaultItemRequest get, LibraryApi get, _addTo, AddToVaultButton, _AddToVaultSheet, _AddToVaultSheetState, _api, build (+16 more)
 
-### Community 108 - "Event Hub Pub/Sub"
+### Community 102 - "Pub/Sub Event Bus"
 Cohesion: 0.15
 Nodes (16): Event, Hub, subscriber, Context, Logger, Mutex, Once, Pool (+8 more)
 
-### Community 109 - "API Client Providers"
+### Community 103 - "API Client Providers"
 Cohesion: 0.08
 Nodes (24): client_identity.dart, link_health.dart, apiClientProvider, auth, basePath, build, _connectTimeout, httpClient (+16 more)
 
-### Community 110 - "Healthcheck and Main Entry"
-Cohesion: 0.12
-Nodes (19): Config, runHealthcheck(), T, TestHealthcheckProbesWhenADatabaseIsConfigured(), TestHealthcheckRefusesAConfiglessContainerWithoutProbing(), TestHealthcheckStillFailsOnDegraded(), main(), Config (+11 more)
+### Community 104 - "FFmpeg Transcode Args"
+Cohesion: 0.21
+Nodes (21): Check 3: Playback Manifest Shape Must Be Stated, resolveCodec(), audioGroupVSM(), audioMaps(), bandwidthHint(), buildLadderArgs(), buildRemuxArgs(), buildSingleTranscodeArgs() (+13 more)
 
-### Community 111 - "Library Request Models"
-Cohesion: 0.08
-Nodes (25): _, CreateLibraryRequest, CreateLibraryRequestKindEnum, CreateLibraryRequestKindEnumTypeTransformer, decode, encode, fromJson, hashCode (+17 more)
+### Community 105 - "Audio Track Transcoding"
+Cohesion: 0.14
+Nodes (16): TestAudioTracksFromTechnical(), audioTracksFromTechnical(), Context, handlers, Store, ResponseWriter, Session, TranscodeSession (+8 more)
 
-### Community 112 - "Link Status Response"
+### Community 106 - "Link Status Response"
 Cohesion: 0.08
 Nodes (25): _, approved, decode, deviceName, encode, fromJson, hashCode, _instance (+17 more)
 
-### Community 113 - "Android Main Activity"
+### Community 107 - "Android PiP MainActivity"
 Cohesion: 0.14
 Nodes (8): AudioServiceActivity, Bundle, Configuration, FlutterEngine, MethodChannel, MainActivity, PictureInPictureParams, RemoteAction
 
-### Community 114 - "API Error Model"
+### Community 108 - "Device Rename Request"
 Cohesion: 0.08
-Nodes (22): int get, Error, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator (+14 more)
+Nodes (22): int get, DeviceRenameRequest, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name (+14 more)
 
-### Community 115 - "Library Stow Handler"
-Cohesion: 0.15
-Nodes (17): Context, HandlerFunc, handlers, Store, Logger, Manager, ResponseWriter, StowJob (+9 more)
+### Community 109 - "Beacon Stream Handlers"
+Cohesion: 0.12
+Nodes (17): beaconHandler(), HandlerFunc, Store, Context, HandlerFunc, Store, Logger, resolveWithinRoot() (+9 more)
 
-### Community 116 - "API Error and Provider"
+### Community 110 - "Playback Event Tests"
+Cohesion: 0.21
+Nodes (22): handlers, ResponseRecorder, T, postPlaybackEvent(), TestEventDedupeBoundsAndExpiry(), TestPlaybackEventDistrustsImplausibleTime(), TestPlaybackEventLogsOriginalTimeAndNetwork(), TestPlaybackEventLogsRecovered() (+14 more)
+
+### Community 111 - "Provider Error Mapping"
 Cohesion: 0.12
 Nodes (11): IsPermanent(), Context, APIError, GroupedEpisodes, ImageDownloader, RequestStatser, SeasonMapper, SeasonRef (+3 more)
 
-### Community 117 - "TMDB Adaptive Rate Test"
+### Community 112 - "TMDB Adaptive Rate Tests"
 Cohesion: 0.18
 Nodes (20): drive(), Duration, Limiter, Mutex, ResponseWriter, Server, T, newAdaptiveTestTMDB() (+12 more)
 
-### Community 118 - "Episode Season Matcher"
+### Community 113 - "Season Episode Matcher"
 Cohesion: 0.19
 Nodes (14): Context, Logger, Pool, UnmappedSeason, NewMatcher(), SeasonMapping, localSeason, Matcher (+6 more)
 
-### Community 119 - "Health Response Model"
+### Community 114 - "Health Response Model"
 Cohesion: 0.08
 Nodes (24): _, decode, degraded, encode, fromJson, hashCode, HealthResponse, HealthResponseStatusEnum (+16 more)
 
-### Community 120 - "Profile View State"
+### Community 115 - "Profile Management UI"
 Cohesion: 0.10
 Nodes (17): enterCommits(), busy, confirmDelete(), deleteTarget, editing, editorOpen, error, formName (+9 more)
 
-### Community 121 - "Session Restart Gate"
+### Community 116 - "Restart Gate Session"
 Cohesion: 0.14
 Nodes (3): RestartDeps, RestartGate, RestartSession
 
-### Community 122 - "Device Rename Request"
-Cohesion: 0.17
-Nodes (11): DeviceRenameRequest, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name, operator (+3 more)
+### Community 117 - "Library Route Handlers"
+Cohesion: 0.24
+Nodes (11): catalogOf(), handlers, Logger, Manager, Pool, ResponseWriter, Store, isOwnerAdmin() (+3 more)
 
-### Community 123 - "Session Registry"
+### Community 118 - "Session Registry"
 Cohesion: 0.16
 Nodes (13): Context, Duration, Mutex, Time, key(), NewRegistry(), T, TestActiveScopingAndReap() (+5 more)
 
-### Community 124 - "Track Selection Sheet"
+### Community 119 - "Transcode Quality Rungs"
+Cohesion: 0.13
+Nodes (29): transcodeQuality(), boundedRungs(), audioBitrateFor(), levelRung(), ParseQuality(), qualityKey(), resolveRungs(), cat() (+21 more)
+
+### Community 120 - "Audio Track Sheet"
 Cohesion: 0.09
 Nodes (22): _audioBase, _audioLabels, build, _c, controller, createState, _header, kind (+14 more)
 
-### Community 125 - "Stow File Store"
+### Community 121 - "Stow File Store"
 Cohesion: 0.09
 Nodes (22): discardPartial, _ensureRoot, has, _index, _indexFile, itemDir, list, load (+14 more)
 
-### Community 126 - "Episode Mapping Tests"
+### Community 122 - "Playback Host Tests"
+Cohesion: 0.09
+Nodes (20): client, _controller, main, client, _controller, _error, isTranscode, main (+12 more)
+
+### Community 123 - "Argosy Theme Tokens"
+Cohesion: 0.09
+Nodes (21): ArgosyTokens get, BuildContext, accentHi, accentLine, accentWash, argosy, ArgosyThemeX, copyWith (+13 more)
+
+### Community 124 - "Auth Pin Pairing Controller"
+Cohesion: 0.09
+Nodes (21): auth_controller.dart, baseUrl, code, connect, deviceName, dispose, error, _generation (+13 more)
+
+### Community 125 - "File Download Handler"
+Cohesion: 0.09
+Nodes (21): Future, IOSink?, cancel, _cancelled, _client, downloadFile, DownloadHandle, DownloadProgress (+13 more)
+
+### Community 126 - "Response Silence Limit Client"
+Cohesion: 0.09
+Nodes (21): http.BaseClient, close, error, inBody, _inner, limit, _limitBody, _limits (+13 more)
+
+### Community 127 - "Season Match Tests"
 Cohesion: 0.40
 Nodes (21): episodeTitles(), Pool, T, grouped(), mappingFixture(), mappingPool(), newMappingMatcher(), seasonMapping() (+13 more)
 
-### Community 127 - "Subtitle Extraction and Repair"
+### Community 128 - "Subtitle Extract Tests"
 Cohesion: 0.19
 Nodes (19): T, TestExtractEmbeddedRepairsTypesetASS(), dropDrawings(), Reader, Writer, hasTiming(), isMetaBlock(), RepairVTT() (+11 more)
 
-### Community 128 - "Browse Filter State"
+### Community 129 - "Browse Filter Model"
 Cohesion: 0.10
 Nodes (21): activeCount, BrowseScope, BrowseSort, BrowseSortX, cleared, copyWith, genres, hasFacets (+13 more)
 
-### Community 129 - "Facet Model"
+### Community 130 - "Facet Model"
 Cohesion: 0.09
 Nodes (22): _, count, decode, encode, Facet, FacetTypeEnum, FacetTypeEnumTypeTransformer, fromJson (+14 more)
 
-### Community 130 - "Home Layout Model"
-Cohesion: 0.09
-Nodes (22): _, decode, discovery, encode, focused, fromJson, hashCode, homeLayout (+14 more)
-
-### Community 131 - "Next Episode Retry Test"
+### Community 131 - "Next Episode Retry Tests"
 Cohesion: 0.09
 Nodes (21): advance, advanced, c, calls, _Clock, _duration, _failedAtStart, _finish (+13 more)
 
-### Community 132 - "Device Settings Controller"
-Cohesion: 0.10
-Nodes (19): ../../api/device_preferences_copy.dart, AsyncNotifier, DevicePreferences get, dynamic get, _device, _saveDevice, setCaptionBackground, setCaptionColor (+11 more)
-
-### Community 133 - "Auth API Client"
+### Community 132 - "Auth API Client"
 Cohesion: 0.10
 Nodes (21): AuthApi.approveLink, AuthApi, AuthApi.changePassword, AuthApi.createAccount, AuthApi.createProfile, AuthApi.deleteAccount, AuthApi.deleteProfile, AuthApi.getCurrentSession (+13 more)
 
-### Community 134 - "Service Token Auth"
-Cohesion: 0.20
-Nodes (12): refusalLimiter, ServiceToken, Store, Context, marshalDetail(), auditTx(), Store, Context (+4 more)
-
-### Community 135 - "Hardware Encode Capabilities"
-Cohesion: 0.20
+### Community 133 - "Hardware Encoder Capabilities"
+Cohesion: 0.21
 Nodes (19): Invariant: Hardware Encode is VAAPI and Probe Means Real Encode, builtEncoders(), deviceExists(), encodeWorks(), Context, hardwareWorks(), onPath(), Probe() (+11 more)
 
-### Community 136 - "FFmpeg Package Args"
-Cohesion: 0.23
-Nodes (18): Check 3: Remux vs Transcode Divergence Must Be Stated, Context, LocalFFmpeg, PackageArgs(), packageAudioMaps(), packageAudioMetadata(), argValue(), T (+10 more)
+### Community 134 - "FFmpeg Package Args"
+Cohesion: 0.22
+Nodes (19): Check 3: Remux vs Transcode Divergence Must Be Stated, Context, LocalFFmpeg, PackageArgs(), packageAudioMaps(), packageAudioMetadata(), packageRung(), argValue() (+11 more)
 
-### Community 137 - "FFmpeg Local Runner"
-Cohesion: 0.12
-Nodes (11): Context, Context, Context, Reader, LocalFFmpeg, parseProgress(), Context, Mutex (+3 more)
-
-### Community 138 - "Service Auth Tests"
+### Community 135 - "Service Auth Tests"
 Cohesion: 0.21
 Nodes (18): concretePath(), Config, Pool, ResponseRecorder, Store, T, Time, newFullServer() (+10 more)
 
-### Community 139 - "NFO Metadata Parsing"
-Cohesion: 0.17
-Nodes (16): nfoOverride(), parseEpisodeNFO(), parseMovieNFO(), parseTVShowNFO(), T, TestApplyOverridesDB(), TestParseEpisodeNFO(), TestParseMovieNFO() (+8 more)
-
-### Community 140 - "Language and Subtitle Tracks"
+### Community 136 - "Subtitle Language Service"
 Cohesion: 0.22
 Nodes (17): langCode(), langName(), BurnInStream(), embeddedLabel(), embeddedTracks(), externalLabel(), RawMessage, Time (+9 more)
 
-### Community 141 - "Transcode Rung Control"
-Cohesion: 0.18
-Nodes (16): vbrRateControl(), boundedRungs(), rungHeights(), rungsForCodec(), packageRung(), Context, Mutex, T (+8 more)
-
-### Community 142 - "Device Model"
+### Community 137 - "Device Model"
 Cohesion: 0.10
 Nodes (20): createdAt, Device, fromJson, hashCode, id, lastClient, lastClientAt, lastSeenAt (+12 more)
 
-### Community 143 - "Episode Summary Model"
+### Community 138 - "Episode Summary Model"
 Cohesion: 0.10
 Nodes (20): durationSeconds, episodeNumber, EpisodeSummary, fromJson, hashCode, id, listFromJson, mapFromJson (+12 more)
 
-### Community 144 - "Playback Session Model"
+### Community 139 - "Playback Session Model"
 Cohesion: 0.10
 Nodes (20): deviceId, durationSeconds, encoder, fromJson, hashCode, itemId, lastSeen, listFromJson (+12 more)
 
-### Community 145 - "TMDB Scan Stats Model"
+### Community 140 - "TMDB Scan Stats Model"
 Cohesion: 0.10
 Nodes (20): artworkExhausted, artworkRequests, artworkRetries, artworkThrottled, configuredRate, exhausted, fromJson, hashCode (+12 more)
 
-### Community 146 - "Vault Detail Model"
+### Community 141 - "Vault Detail Model"
 Cohesion: 0.10
 Nodes (20): canEdit, description, fromJson, hashCode, id, isOwner, itemCount, items (+12 more)
 
-### Community 147 - "Seek Restart Race Test"
+### Community 142 - "Seek Restart Race Tests"
 Cohesion: 0.10
 Nodes (20): alive, attached, c, _Clock, main, now, openGates, _play (+12 more)
 
-### Community 148 - "OpenAPI Schema Definitions"
+### Community 143 - "API Schema Definitions"
 Cohesion: 0.10
 Nodes (21): AccountUpdateRequest Schema, Device Schema, DevicePreferences Schema, DeviceRegistrationRequest Schema, DeviceRenameRequest Schema, DeviceSwitchRequest Schema, HealthResponse Schema, LinkApproveRequest Schema (+13 more)
 
-### Community 149 - "iOS App Delegate"
+### Community 144 - "iOS App Delegate"
 Cohesion: 0.11
 Nodes (14): Any, Flutter, FlutterAppDelegate, FlutterImplicitEngineBridge, FlutterImplicitEngineDelegate, FlutterSceneDelegate, AppDelegate, Bool (+6 more)
 
-### Community 150 - "Auth Link Health Provider"
-Cohesion: 0.12
-Nodes (19): ../api/link_health.dart, ../api/transient_error.dart, AsyncValue, ../features/auth/profile_scope.dart, linkHealthProvider, profileEpochProvider, resetProfileScopedData, AsyncView (+11 more)
+### Community 145 - "Content Scanner Keys"
+Cohesion: 0.21
+Nodes (17): C, contentKey(), episodeKey(), Time, kindOf(), movieFolderKey(), pairUp(), rowContentKey() (+9 more)
 
-### Community 151 - "TMDB Episode Group Tests"
+### Community 146 - "TMDB Episode Group Tests"
 Cohesion: 0.28
 Nodes (19): NewTMDB(), episodeGroupServer(), Server, T, TestTMDBConfigured(), TestTMDBEpisodeGroupAllDropped(), TestTMDBEpisodeGroupDuplicateSeason(), TestTMDBEpisodeGroupNoTVDBGroup() (+11 more)
 
-### Community 152 - "Server Middleware"
+### Community 147 - "Server Middleware Tests"
 Cohesion: 0.15
 Nodes (17): ResponseRecorder, T, TestHealthzLoggingIsQuietOnlyWhenHealthy(), TestWithLoggingPreservesFlusher(), build(), Config, HandlerFunc, Logger (+9 more)
 
-### Community 153 - "Device Pairing Screen"
+### Community 148 - "Library File Scanner"
+Cohesion: 0.22
+Nodes (12): Context, Logger, Pool, RawMessage, Scanner, Tx, mergeItemState(), NewScanner() (+4 more)
+
+### Community 149 - "FFmpeg Backend Runner"
 Cohesion: 0.14
-Nodes (20): baseUrlProvider, fleetDevicesProvider, AccountSheet, build, _buildSheet, authControllerProvider, _bootstrap, initState (+12 more)
+Nodes (10): Context, Context, Reader, LocalFFmpeg, parseProgress(), Context, Mutex, blockingBackend (+2 more)
 
-### Community 154 - "Auth Controller"
-Cohesion: 0.11
-Nodes (19): serverProbeProvider, AuthController, AuthStatus, build, isPrivateHost, _learnProfile, login, mapCredentialError (+11 more)
-
-### Community 155 - "Media Session State"
+### Community 150 - "Media Session State"
 Cohesion: 0.10
 Nodes (19): _artUri, artworkUrl, bufferedSeconds, clamped, duration, durationSeconds, hasDuration, id (+11 more)
 
-### Community 156 - "On Deck Item Model"
+### Community 151 - "API Helper Utilities"
+Cohesion: 0.10
+Nodes (18): contentType, _decodeBodyBytes, mapDateTime, name, null, parameterToString, params, QueryParam (+10 more)
+
+### Community 152 - "On Deck Item Model"
 Cohesion: 0.10
 Nodes (19): backdropUrl, durationSeconds, episodeNumber, fromJson, hashCode, id, listFromJson, mapFromJson (+11 more)
 
-### Community 157 - "Series Detail Model"
+### Community 153 - "Series Detail Model"
 Cohesion: 0.10
 Nodes (19): backdropUrl, cast, fromJson, hashCode, id, listFromJson, mapFromJson, mapListFromJson (+11 more)
 
-### Community 158 - "API Client Core"
+### Community 154 - "API Client Core"
 Cohesion: 0.11
 Nodes (18): @Deprecated, Client get, addDefaultHeader, authentication, basePath, _client, decodeAsync, _defaultHeaderMap (+10 more)
 
-### Community 159 - "App Router"
+### Community 155 - "App Router Configuration"
 Cohesion: 0.11
 Nodes (18): app_router.dart, ../features/auth/auth_controller.dart, ../features/auth/tv/tv_pairing_screen.dart, ../features/detail/tv/tv_movie_screen.dart, ../features/detail/tv/tv_series_screen.dart, ../features/home/tv/tv_home_screen.dart, ../features/library/tv/tv_library_screen.dart, ../features/player/tv/tv_player_screen.dart (+10 more)
 
-### Community 160 - "Project Documentation"
+### Community 156 - "Project Documentation Index"
 Cohesion: 0.16
 Nodes (19): Screenshot — Fleet Device Management UI, Argosy Changelog, Auth System, Ballast Transcode Cache Cleanup, Beacon SSE Live Sync, PostgreSQL DB Schema, Fleet Device Management, Healthcheck / Build Identity (+11 more)
 
-### Community 161 - "Device Registration Model"
+### Community 157 - "Beacon Event Model"
+Cohesion: 0.11
+Nodes (17): dart:convert, DateTime, BeaconEvent, durationSeconds, itemId, originDeviceId, positionSeconds, tryParse (+9 more)
+
+### Community 158 - "Device Registration Request"
 Cohesion: 0.11
 Nodes (18): deviceName, DeviceRegistrationRequest, email, fromJson, hashCode, installId, listFromJson, mapFromJson (+10 more)
 
-### Community 162 - "Media Item Summary Model"
+### Community 159 - "Media Item Summary Model"
 Cohesion: 0.11
 Nodes (18): backdropUrl, fromJson, genres, hashCode, id, kind, listFromJson, mapFromJson (+10 more)
 
-### Community 163 - "Vault Model"
+### Community 160 - "Vault Model"
 Cohesion: 0.11
 Nodes (18): description, fromJson, hashCode, id, isOwner, itemCount, listFromJson, mapFromJson (+10 more)
 
-### Community 164 - "Beacon Live Progress"
+### Community 161 - "Beacon Live Progress"
 Cohesion: 0.24
 Nodes (14): BeaconEvent, subscribeBeacon(), createLiveProgress(), DEBOUNCE_MS, LiveProgressDeps, LiveProgressOptions, patchSeriesProgress(), SeriesDetail (+6 more)
 
-### Community 165 - "Shared API Response Types"
+### Community 162 - "API Response Models"
 Cohesion: 0.11
 Nodes (16): AccountSummary, Device, DeviceRegistrationResponse, LinkStartResponse, PlaybackSession, PlayState, ScanLibraryResult, ScanStatus (+8 more)
 
-### Community 166 - "Media Classification Parser"
+### Community 163 - "Media File Classifier"
 Cohesion: 0.22
 Nodes (14): atoi(), cleanTitle(), episodeRange(), Context, Scanner, parseEpisode(), parseMovie(), stripYear() (+6 more)
 
-### Community 167 - "Playback Breakpoints and Tests"
-Cohesion: 0.12
-Nodes (15): isExpandedWidth, kExpandedWidth, client, _controller, main, client, _controller, _error (+7 more)
-
-### Community 168 - "Argosy Mark Widget"
+### Community 164 - "Argosy Mark Widget"
 Cohesion: 0.11
 Nodes (16): ArgosyMark, _asset, build, size, AccountUpdateRequest, disabled, fromJson, hashCode (+8 more)
 
-### Community 169 - "Account Summary Model"
+### Community 165 - "Account Summary Model"
 Cohesion: 0.11
 Nodes (17): AccountSummary, createdAt, disabled, email, fromJson, hashCode, id, isOwner (+9 more)
 
-### Community 170 - "Series Summary Model"
+### Community 166 - "Series Summary Model"
 Cohesion: 0.11
 Nodes (17): backdropUrl, fromJson, genres, hashCode, id, listFromJson, mapFromJson, mapListFromJson (+9 more)
 
-### Community 171 - "Player Controls Autohide"
+### Community 167 - "Player Controls Autohide Tests"
 Cohesion: 0.12
 Nodes (16): AnimatedOpacity, _bareVideo, c, drive, fade, _hideAfter, main, _opacity (+8 more)
 
-### Community 172 - "Ballast Cache Sweeper"
+### Community 168 - "Service Token Auth"
+Cohesion: 0.27
+Nodes (9): refusalLimiter, ServiceToken, auditTx(), Store, Context, Mutex, Time, Tx (+1 more)
+
+### Community 169 - "Ballast Cache Sweeper"
 Cohesion: 0.21
 Nodes (10): entry, Live, Stats, Sweeper, dirSize(), Context, Duration, Logger (+2 more)
 
-### Community 173 - "Ballast Sweep Tests"
+### Community 170 - "Ballast Sweeper Tests"
 Cohesion: 0.35
 Nodes (15): fakeLive, NewSweeper(), discardLogger(), exists(), Duration, Logger, T, mkSession() (+7 more)
 
-### Community 174 - "Library Scanner"
-Cohesion: 0.14
-Nodes (12): Config, Logger, runScan(), Logger, Pool, NewScanner(), Context, ReadCloser (+4 more)
+### Community 171 - "Server Discovery Bonjour"
+Cohesion: 0.12
+Nodes (16): BonsoirDiscovery?, addresses, argosyServiceType, _browse, DiscoveredServer, discoverServer, discovery, found (+8 more)
 
-### Community 175 - "Architecture Concepts and Docs"
+### Community 172 - "Argosy Main Entry"
+Cohesion: 0.17
+Nodes (13): main(), Config, Logger, runMatch(), tmdbOptions(), Advertise(), Context, Logger (+5 more)
+
+### Community 173 - "Architecture Concepts Docs"
 Cohesion: 0.14
 Nodes (17): Concept: Audit writes detach from request context, Concept: HLS playlists and SPA shell must be uncacheable (ARGY-106/164/168), Concept: Player Parity — web/mobile/TV share HLS contract, Invariant: Transcode Sessions are Reaped and Player Survives, Concept: Hardware encode availability via VAAPI Probe (not encoder list), docs/plan-review.md — Plan Review Guidance, Pull Request Template, internal/auth/audit.go (+9 more)
 
-### Community 176 - "Frontend Dev Dependencies"
+### Community 174 - "Frontend Dev Dependencies"
 Cohesion: 0.12
 Nodes (17): eslint, eslint-plugin-vue, openapi-typescript, prettier, typescript, vite, @vitejs/plugin-vue, @vue/eslint-config-prettier (+9 more)
 
-### Community 177 - "Health Probe Client"
+### Community 175 - "Health Probe Client"
 Cohesion: 0.24
 Nodes (15): Report, Client, Context, isAllDigits(), Probe(), Server, T, serve() (+7 more)
 
-### Community 178 - "Client Identity Header"
-Cohesion: 0.12
-Nodes (16): build, clientHeaderName, ClientIdentity, debugSet, formatClientIdentity, header, hw, load (+8 more)
+### Community 176 - "Transcode Handler Tests"
+Cohesion: 0.23
+Nodes (14): getTranscodeFile(), Context, handlers, Logger, ResponseRecorder, Session, T, TestFileTranscodeNormalizesServedPlaylist() (+6 more)
 
-### Community 179 - "Scan Library Result Model"
+### Community 177 - "Scan Library Result Model"
 Cohesion: 0.12
 Nodes (16): error, errors, fromJson, hashCode, libraryId, listFromJson, mapFromJson, mapListFromJson (+8 more)
 
-### Community 180 - "Detail UI Components"
+### Community 178 - "Detail UI Components"
 Cohesion: 0.14
 Nodes (11): props, router, heroStyle, props, metaLine, props, ratingText, style (+3 more)
 
-### Community 181 - "Login View"
+### Community 179 - "Login View"
 Cohesion: 0.13
 Nodes (16): busy, defaultDeviceName(), deviceName, email, error, newProfileName, pair(), password (+8 more)
 
-### Community 182 - "Auth and Device Registration"
-Cohesion: 0.16
-Nodes (9): row, Invariant: Sign-in Costs Same Whether Email Exists, DeviceRegistrationRequest, DeviceRegistrationResponse, comparePassword(), credential(), hashPassword(), scanDevice() (+1 more)
-
-### Community 183 - "Audio Handler"
+### Community 180 - "Audio Handler Session"
 Cohesion: 0.12
 Nodes (15): BaseAudioHandler, media_session_state.dart, ArgosyAudioHandler, attach, click, _current, detach, isCurrent (+7 more)
 
-### Community 184 - "Flutter App Dependencies"
+### Community 181 - "Scan Local Filesystem"
+Cohesion: 0.16
+Nodes (10): Config, Logger, runScan(), Context, ReadCloser, NewLocalFS(), T, mustWrite() (+2 more)
+
+### Community 182 - "Flutter Dependencies"
 Cohesion: 0.12
 Nodes (16): argosy_api (local package), audio_service (dependency), better_player_plus (dependency), bonsoir (dependency), device_info_plus (dependency), fake_async (dev dependency), flutter_foreground_task (dependency), flutter_riverpod (dependency) (+8 more)
 
-### Community 185 - "Media Card Widget"
+### Community 183 - "Media Card Widget"
 Cohesion: 0.12
 Nodes (15): int?, backdropUrl, fromSeries, fromSummary, id, kind, kindLabel, MediaKind (+7 more)
 
-### Community 186 - "File Identity Live Items"
-Cohesion: 0.20
-Nodes (8): Identity(), ItemKey(), T, TestIdentity(), TestItemKey(), Logger, Pool, LiveItems
+### Community 184 - "File Identity Keys"
+Cohesion: 0.15
+Nodes (11): Identity(), ItemKey(), T, TestIdentity(), TestItemKey(), Logger, Pool, T (+3 more)
 
-### Community 187 - "TMDB Metadata Provider"
+### Community 185 - "Scanner Tests"
+Cohesion: 0.67
+Nodes (3): T, TestScan(), TestScanPrune()
+
+### Community 186 - "Metadata Provider Service"
 Cohesion: 0.20
 Nodes (4): Context, EpisodeMeta, plainProvider, statsProvider
 
-### Community 188 - "OpenSubtitles Client"
+### Community 187 - "OpenSubtitles Client"
 Cohesion: 0.23
 Nodes (9): apiError(), Client, Context, Mutex, Response, Time, NewOpenSubtitles(), OpenSubtitles (+1 more)
 
-### Community 189 - "Subtitle Service Tests"
-Cohesion: 0.20
-Nodes (19): T, TestSearchCacheIsKeyedByFileIdentity(), TestVTTCacheDirIsKeyedByFileIdentity(), NewService(), ResponseWriter, T, osSearchBody(), osTestService() (+11 more)
+### Community 188 - "Subtitle Service Tests"
+Cohesion: 0.28
+Nodes (15): ResponseWriter, T, osSearchBody(), osTestService(), TestBurnInStreamRefusesAnythingElse(), TestEmbeddedTracksEmpty(), TestEmbeddedTracksFiltersImageSubs(), TestLangCodeAndName() (+7 more)
 
-### Community 190 - "Player Error Overlay"
+### Community 189 - "Player Error Overlay Tests"
 Cohesion: 0.12
 Nodes (15): MaterialPageRoute, PlaybackController, _DrivenPlayback, didPop, _FailedPlayback, main, _PopObserver, pops (+7 more)
 
-### Community 191 - "Link Device Sheet"
+### Community 190 - "Client Identity Header"
+Cohesion: 0.12
+Nodes (15): build, clientHeaderName, ClientIdentity, debugSet, formatClientIdentity, header, hw, load (+7 more)
+
+### Community 191 - "Live Beacon Refresh"
+Cohesion: 0.12
+Nodes (15): debounce, dispose, _disposed, _last, LiveRefresh, onForeignEvent, onLinkRecovered, onResumed (+7 more)
+
+### Community 192 - "Media Session State Tests"
+Cohesion: 0.12
+Nodes (15): MediaSessionTarget, _FakeTarget, _futurama, main, pause, paused, play, played (+7 more)
+
+### Community 193 - "Controls Visibility Timer"
+Cohesion: 0.12
+Nodes (15): _arm, armed, _cancel, _canHide, dispose, _disposed, _held, hideAfter (+7 more)
+
+### Community 194 - "Link Device Sheet"
 Cohesion: 0.13
 Nodes (15): build, _busy, _code, _confirmed, createState, dispose, _done, _error (+7 more)
 
-### Community 192 - "Picture in Picture"
+### Community 195 - "Picture-in-Picture Control"
 Cohesion: 0.12
 Nodes (15): _channel, debugHandle, enter, _handle, _handlerInstalled, isSupported, _owner, PiP (+7 more)
 
-### Community 193 - "Scan Status Model"
+### Community 196 - "Scan Status Model"
 Cohesion: 0.12
 Nodes (15): finishedAt, fromJson, hashCode, libraries, listFromJson, mapFromJson, mapListFromJson, operator (+7 more)
 
-### Community 194 - "Session Model"
+### Community 197 - "Session Model"
 Cohesion: 0.12
 Nodes (15): accountId, deviceId, fromJson, hashCode, isOwner, listFromJson, mapFromJson, mapListFromJson (+7 more)
 
-### Community 195 - "Unmapped Season Model"
+### Community 198 - "Unmapped Season Model"
 Cohesion: 0.12
 Nodes (15): episodes, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, reason (+7 more)
 
-### Community 196 - "TV Landing Focus Test"
+### Community 199 - "TV Landing Focus Tests"
 Cohesion: 0.13
 Nodes (15): action, build, createState, initState, _LateAction, _LateActionState, main, node (+7 more)
 
-### Community 197 - "App Config Loader"
+### Community 200 - "Argosy Theme System"
+Cohesion: 0.14
+Nodes (13): argosy_colors.dart, argosy_tokens.dart, base, _body, buildArgosyTheme, _buildTextTheme, copyWith, _display (+5 more)
+
+### Community 201 - "Session Recovery Logic"
+Cohesion: 0.13
+Nodes (14): bool get, _attempts, _from, _inFlight, keepsPausedSessionAlive, maxAttempts, onFatal, pausedKeepaliveLimit (+6 more)
+
+### Community 202 - "Config Loading & Parsing"
 Cohesion: 0.22
 Nodes (11): Config, getenv(), Duration, Load(), parseDuration(), parseList(), parseSize(), resolveDatabaseURL() (+3 more)
 
-### Community 198 - "Frontend Runtime Dependencies"
+### Community 203 - "Frontend JS Dependencies"
 Cohesion: 0.13
 Nodes (15): @fontsource-variable/archivo, @fontsource-variable/hanken-grotesk, hls.js, openapi-fetch, pinia, vue, vue-router, dependencies (+7 more)
 
-### Community 199 - "VTT Subtitle Tests"
+### Community 204 - "VTT Subtitle Parsing"
 Cohesion: 0.13
 Nodes (13): he and his, he has become a, Hello there, being, _broken, friends, main, _parse (+5 more)
 
-### Community 200 - "Device Capabilities"
+### Community 205 - "Playback Planning & Codecs"
+Cohesion: 0.27
+Nodes (13): codecsFromTechnical(), decide(), isHEVC(), planPlayback(), T, TestCodecsFromTechnical(), TestCodecsFromTechnicalGatesOnUnplayableAudio(), TestDecide() (+5 more)
+
+### Community 206 - "HTTP Handler Middleware"
+Cohesion: 0.23
+Nodes (10): Context, HandlerFunc, handlers, Store, Logger, Manager, ResponseWriter, StowJob (+2 more)
+
+### Community 207 - "Request Classification & Limits"
+Cohesion: 0.13
+Nodes (14): _apiPrefix, catalog, classifyRequest, forClass, m, probe, production, RequestClass (+6 more)
+
+### Community 208 - "Device Capability Detection"
 Cohesion: 0.13
 Nodes (14): _channel, debugOverride, debugReset, DeviceCapabilities, _displayModeHeight, _displayProbed, _hevc4k, _hevcHardware (+6 more)
 
-### Community 201 - "Media Item Page Model"
+### Community 209 - "Media Item Page Model"
 Cohesion: 0.13
 Nodes (14): fromJson, hashCode, items, limit, listFromJson, mapFromJson, mapListFromJson, MediaItemPage (+6 more)
 
-### Community 202 - "Model Library Data Model"
-Cohesion: 0.13
-Nodes (14): fromJson, hashCode, id, kind, listFromJson, mapFromJson, mapListFromJson, ModelLibrary (+6 more)
-
-### Community 203 - "Play State Model"
+### Community 210 - "Play State Model"
 Cohesion: 0.13
 Nodes (14): durationSeconds, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, PlayState (+6 more)
 
-### Community 204 - "Profile Summary Model"
+### Community 211 - "Profile Summary Model"
 Cohesion: 0.13
 Nodes (14): deviceCount, fromJson, hashCode, id, listFromJson, mapFromJson, mapListFromJson, name (+6 more)
 
-### Community 205 - "Progress Update Model"
+### Community 212 - "Progress Update Model"
 Cohesion: 0.13
 Nodes (14): durationSeconds, fromJson, hashCode, keepalive, listFromJson, mapFromJson, mapListFromJson, operator (+6 more)
 
-### Community 206 - "Season Summary Model"
+### Community 213 - "Season Summary Model"
 Cohesion: 0.13
 Nodes (14): episodes, fromJson, hashCode, id, listFromJson, mapFromJson, mapListFromJson, operator (+6 more)
 
-### Community 207 - "Series Page Model"
+### Community 214 - "Series Page Model"
 Cohesion: 0.13
 Nodes (14): fromJson, hashCode, items, limit, listFromJson, mapFromJson, mapListFromJson, offset (+6 more)
 
-### Community 208 - "Transcode Cache Stats Model"
+### Community 215 - "Transcode Cache Stats Model"
 Cohesion: 0.13
 Nodes (14): budgetBytes, fromJson, hashCode, listFromJson, liveDirs, mapFromJson, mapListFromJson, operator (+6 more)
 
-### Community 209 - "Project Entry Points"
+### Community 216 - "Stow Retry Integration Test"
+Cohesion: 0.13
+Nodes (14): c, dir, direct, _duration, failNext, getNextEpisode, _Library, local (+6 more)
+
+### Community 217 - "Account Audit Management"
+Cohesion: 0.15
+Nodes (15): auditEntry, Invariant: Audit Writes Outlive the Request, AccountSummary, Store, Context, row, Session, scanAccountSummary() (+7 more)
+
+### Community 218 - "Project Entrypoint & Infrastructure"
 Cohesion: 0.19
 Nodes (14): cmd/argosy — Entrypoint, deploy/Dockerfile — Production Image, deploy/Dockerfile.dev — Dev Image, docs/architecture.archify.json, .ffmpeg-version — Pinned ffmpeg Version, CI Workflow (ci.yml), internal/auth — Auth & Permission Surface, internal/auth/link.go — Device Pairing (+6 more)
 
-### Community 210 - "SPA Handler Caching"
+### Community 219 - "SPA Handler & Caching"
 Cohesion: 0.25
 Nodes (11): Invariant: Playlists and SPA Shell are Uncacheable, apiNotFound(), ResponseWriter, newSPAHandler(), setNoStore(), T, TestSPAHandlerAPINotFound(), TestSPAHandlerCaching() (+3 more)
 
-### Community 211 - "Beacon Stream Library"
+### Community 220 - "App Bootstrap & Routing"
+Cohesion: 0.18
+Nodes (12): features/beacon/beacon_providers.dart, isTv, ArgosyApp, build, beaconSyncProvider, isTelevisionProvider, main, platform/device_type.dart (+4 more)
+
+### Community 221 - "Beacon Stream Tests"
 Cohesion: 0.19
 Nodes (8): Buffer, Mutex, Once, T, newStreamWriter(), TestBeaconStreamEndsOnHubDrain(), streamWriter, _Header
 
-### Community 212 - "TMDB Retry Logic"
+### Community 222 - "TMDB Retry & Backoff Tests"
 Cohesion: 0.34
 Nodes (13): Server, T, newTestTMDB(), TestRetryAfterParsing(), TestTMDBBackoffCancellable(), TestTMDBDownloadImageRetriesAndShares429Handling(), TestTMDBMatchRunAgainst429Stub(), TestTMDBNonRetryableStatusNotRetried() (+5 more)
 
-### Community 213 - "Scan API Handlers"
+### Community 223 - "Scan Handler & Status"
 Cohesion: 0.21
 Nodes (10): ResponseWriter, UUID, parseUUID(), T, TestScanHandlers(), TestToAPIScanStatus(), TestToAPIScanStatusCarriesTMDBStats(), toAPIScanStatus() (+2 more)
 
-### Community 214 - "Quality Level Integration Tests"
+### Community 224 - "NFO File Parsing"
+Cohesion: 0.23
+Nodes (12): nfoOverride(), parseEpisodeNFO(), parseMovieNFO(), parseTVShowNFO(), T, TestApplyOverridesDB(), TestParseEpisodeNFO(), TestParseMovieNFO() (+4 more)
+
+### Community 225 - "Quality Level Integration Tests"
 Cohesion: 0.42
 Nodes (13): genNoiseSource(), T, mustRead(), packets(), rates(), requireMedia(), segments(), streamInfo() (+5 more)
 
-### Community 215 - "Transcode API Client"
+### Community 226 - "Transcode API Client"
 Cohesion: 0.14
 Nodes (13): apiClient, getTranscodeCache, getTranscodeCacheWithHttpInfo, getTranscodeCapabilities, getTranscodeCapabilitiesWithHttpInfo, getTranscodeFile, getTranscodeFileWithHttpInfo, listTranscodeSessions (+5 more)
 
-### Community 216 - "Transcode Client Flags"
+### Community 227 - "Transcode Client & Controller"
 Cohesion: 0.14
 Nodes (13): TranscodeApi, _Transcode, _Server, _Transcoder, _Transcode, _Server, c, _controller (+5 more)
 
-### Community 217 - "Account Create Request"
+### Community 228 - "Account Create Request Model"
 Cohesion: 0.14
 Nodes (13): AccountCreateRequest, accountName, email, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson (+5 more)
 
-### Community 218 - "Create Vault Request"
+### Community 229 - "Create Vault Request Model"
 Cohesion: 0.14
 Nodes (13): CreateVaultRequest, description, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name (+5 more)
 
-### Community 219 - "Device Reference Model"
+### Community 230 - "Device Ref Model"
 Cohesion: 0.14
 Nodes (13): DeviceRef, fromJson, hashCode, id, listFromJson, mapFromJson, mapListFromJson, name (+5 more)
 
-### Community 220 - "Login Request Model"
+### Community 231 - "Login Request Model"
 Cohesion: 0.14
 Nodes (13): email, fromJson, hashCode, listFromJson, LoginRequest, mapFromJson, mapListFromJson, operator (+5 more)
 
-### Community 221 - "Ping Response Model"
+### Community 232 - "Ping Response Model"
 Cohesion: 0.14
 Nodes (13): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, PingResponse, requiredKeys (+5 more)
 
-### Community 222 - "Transcode Progress Model"
+### Community 233 - "Transcode Progress Model"
 Cohesion: 0.14
 Nodes (13): fps, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, outTimeMs (+5 more)
 
-### Community 223 - "Update Vault Request"
+### Community 234 - "Update Vault Request Model"
 Cohesion: 0.14
 Nodes (13): description, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name, operator (+5 more)
 
-### Community 224 - "User Profile Model"
-Cohesion: 0.14
-Nodes (13): fromJson, hashCode, id, listFromJson, mapFromJson, mapListFromJson, name, operator (+5 more)
-
-### Community 225 - "Media Session State"
-Cohesion: 0.14
-Nodes (13): _futurama, main, pause, paused, play, played, seeks, seekTo (+5 more)
-
-### Community 226 - "Device Link Auth"
+### Community 235 - "Device Link Auth Flow"
 Cohesion: 0.21
 Nodes (9): generateToken(), generateLinkCode(), Store, Context, Session, normalizePlatform(), nullIfEmpty(), LinkStartResponse (+1 more)
 
-### Community 227 - "Service Token CLI"
+### Community 236 - "Service Token CLI"
 Cohesion: 0.18
 Nodes (11): Config, Context, Logger, Store, Time, Writer, runServiceToken(), serviceTokenCmd() (+3 more)
 
-### Community 228 - "Account Create Response"
+### Community 237 - "Browse & Search Repository"
+Cohesion: 0.15
+Nodes (12): ../library/browse_filter.dart, media_card.dart, _api, browse, BrowseRepository, browseRepositoryProvider, libraries, _pageLimit (+4 more)
+
+### Community 238 - "API Client Utilities"
+Cohesion: 0.15
+Nodes (12): _dateEpochMarker, _dateFormatter, _deepEquality, defaultApiClient, _delimiters, _isEpochMarker, _regList, _regMap (+4 more)
+
+### Community 239 - "Account Create Response Model"
 Cohesion: 0.15
 Nodes (12): account, AccountCreateResponse, fromJson, generatedPassword, hashCode, listFromJson, mapFromJson, mapListFromJson (+4 more)
 
-### Community 229 - "Device Registration Response"
+### Community 240 - "Add Vault Item Request Model"
+Cohesion: 0.15
+Nodes (12): AddVaultItemRequest, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, movieId, operator (+4 more)
+
+### Community 241 - "Device Registration Response Model"
 Cohesion: 0.15
 Nodes (12): device, DeviceRegistrationResponse, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator (+4 more)
 
-### Community 230 - "Device Switch Request"
+### Community 242 - "Device Switch Request Model"
 Cohesion: 0.15
 Nodes (12): DeviceSwitchRequest, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, password (+4 more)
 
-### Community 231 - "Link Start Request"
+### Community 243 - "Link Start Request Model"
 Cohesion: 0.15
 Nodes (12): deviceName, fromJson, hashCode, LinkStartRequest, listFromJson, mapFromJson, mapListFromJson, operator (+4 more)
 
-### Community 232 - "Link Start Response"
+### Community 244 - "Link Start Response Model"
 Cohesion: 0.15
 Nodes (12): code, expiresAt, fromJson, hashCode, LinkStartResponse, listFromJson, mapFromJson, mapListFromJson (+4 more)
 
-### Community 233 - "Login Response Model"
+### Community 245 - "Login Response Model"
 Cohesion: 0.15
 Nodes (12): account, fromJson, hashCode, listFromJson, LoginResponse, mapFromJson, mapListFromJson, operator (+4 more)
 
-### Community 234 - "Password Change Request"
+### Community 246 - "Password Change Request Model"
 Cohesion: 0.15
 Nodes (12): currentPassword, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, newPassword, operator (+4 more)
 
-### Community 235 - "Search Results Model"
+### Community 247 - "Profile Update Request Model"
+Cohesion: 0.15
+Nodes (12): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, name, operator, ProfileUpdateRequest (+4 more)
+
+### Community 248 - "Search Results Model"
 Cohesion: 0.15
 Nodes (12): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, movies, operator, requiredKeys (+4 more)
 
-### Community 236 - "Sessions Summary Model"
+### Community 249 - "Sessions Summary Model"
 Cohesion: 0.15
 Nodes (12): asOf, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, requiredKeys (+4 more)
 
-### Community 237 - "Stow Request Model"
+### Community 250 - "Stow Request Model"
 Cohesion: 0.15
 Nodes (12): fromJson, hashCode, hevc, listFromJson, mapFromJson, mapListFromJson, matroska, operator (+4 more)
 
-### Community 238 - "Transcode Capabilities Model"
+### Community 251 - "Transcode Capabilities Model"
 Cohesion: 0.15
 Nodes (12): available, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, requiredKeys (+4 more)
 
-### Community 239 - "Local Filesystem Storage"
-Cohesion: 0.23
-Nodes (7): Context, ReadCloser, NewLocalFS(), T, mustWrite(), TestLocalFSWalk(), LocalFS
-
-### Community 240 - "Health Check Handlers"
+### Community 252 - "Healthcheck Handler Tests"
 Cohesion: 0.48
 Nodes (11): decodeHealthz(), Pool, T, stampVersion(), TestHealthcheckProbeAgreesWithTheHandler(), TestHealthcheckProbeGoesUnhealthyWhenTheDatabaseIs(), TestHealthzCarriesIdentityOnThe503Path(), TestHealthzReportsBuildIdentity() (+3 more)
 
-### Community 241 - "Stow API Client"
+### Community 253 - "Stow API Client"
 Cohesion: 0.17
 Nodes (11): apiClient, deleteStowJob, deleteStowJobWithHttpInfo, getStowFile, getStowFileWithHttpInfo, getStowJob, getStowJobWithHttpInfo, listStowJobs (+3 more)
 
-### Community 243 - "Reorder Vault Request"
+### Community 254 - "Password Reset Response Model"
+Cohesion: 0.17
+Nodes (11): fromJson, generatedPassword, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, PasswordResetResponse (+3 more)
+
+### Community 255 - "Reorder Vault Request Model"
 Cohesion: 0.17
 Nodes (11): entryIds, fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, ReorderVaultRequest (+3 more)
 
-### Community 244 - "Watched Bulk Result"
+### Community 256 - "Watched Bulk Result Model"
 Cohesion: 0.17
 Nodes (11): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, requiredKeys, toJson (+3 more)
 
-### Community 245 - "Watched Update Model"
+### Community 257 - "Watched Update Model"
 Cohesion: 0.17
 Nodes (11): fromJson, hashCode, listFromJson, mapFromJson, mapListFromJson, operator, requiredKeys, toJson (+3 more)
 
-### Community 246 - "OpenAPI Code Generation"
+### Community 258 - "OpenAPI Code Generation"
 Cohesion: 0.17
 Nodes (11): @openapitools/openapi-generator-cli, description, devDependencies, @openapitools/openapi-generator-cli, name, private, scripts, dev (+3 more)
 
-### Community 247 - "SPA Fullscreen Handling"
+### Community 259 - "Vue App & Fullscreen Logic"
 Cohesion: 0.24
 Nodes (7): root, rootAttr, route, Closest, FULLSCREEN_ROOT_ATTR, fullscreenTarget(), shouldExitFullscreen()
 
-### Community 248 - "Account Provisioning Logic"
+### Community 260 - "Account Management Store"
 Cohesion: 0.24
 Nodes (6): AccountCreateRequest, AccountCreateResponse, EmailTakenError, generatePassword(), Account, normalizeEmail()
 
-### Community 249 - "Player Debug Controls"
+### Community 261 - "Player Debug & Session Helpers"
 Cohesion: 0.18
 Nodes (11): @visibleForTesting, debugFlush, debugHeartbeatTick, debugLoadNextEpisode, debugSessionId, debugTickUpNext, debugUserPaused, encodedSoFarFrom (+3 more)
 
-### Community 250 - "FFmpeg Version Pinning"
+### Community 262 - "Device Registration Auth"
+Cohesion: 0.22
+Nodes (8): row, Invariant: Sign-in Costs Same Whether Email Exists, DeviceRegistrationRequest, DeviceRegistrationResponse, credential(), Pool, NewStore(), scanDevice()
+
+### Community 263 - "Project Conventions & Pins"
 Cohesion: 0.20
 Nodes (10): Invariant: One ffmpeg Version, Plan Review Procedure, .ffmpeg-version, .github/review-ignore, internal/db/migrations/, internal/db/seed.sql, mobile/argosy/android/app/build.gradle.kts, mobile/argosy/ios/Runner.xcodeproj/project.pbxproj (+2 more)
 
-### Community 251 - "Beacon Event Model"
+### Community 264 - "Poster Card Widget"
 Cohesion: 0.18
-Nodes (10): double?, BeaconEvent, durationSeconds, itemId, originDeviceId, positionSeconds, tryParse, updatedAt (+2 more)
+Nodes (10): double?, hatch_pattern.dart, build, imageUrl, onTap, PosterCard, progress, subtitle (+2 more)
 
-### Community 252 - "Subtitle Burn-In Tests"
+### Community 265 - "Transcode Quality Handler Tests"
+Cohesion: 0.27
+Nodes (10): T, TestStartTranscodeAutoUnchanged(), TestStartTranscodeDecisionLogCarriesQuality(), TestStartTranscodeLevelAlwaysReencodes(), TestStartTranscodeLevelHintsValidatedNotApplied(), TestStartTranscodeRefusesBadQuality(), TestTranscodeQualityBodyTable(), decodeTranscodeBody() (+2 more)
+
+### Community 266 - "Burn-In Subtitle Tests"
 Cohesion: 0.36
 Nodes (10): brightFrames(), buildPGS(), genPGSSource(), T, TestBuildArgsBurnInLadder(), TestBuildArgsBurnInRefusesRemux(), TestBuildArgsBurnInSingleRung(), TestBuildArgsWithoutBurnInUnchanged() (+2 more)
 
-### Community 253 - "Hardware Encoder Selection"
-Cohesion: 0.27
-Nodes (9): isHardwareEncoder(), T, TestEncoderForResolution(), TestIsHardwareEncoder(), TestNVENCEncoderPieces(), TestQSVEncoderPieces(), TestSoftwareEncoderPieces(), TestVAAPIEncoderPieces() (+1 more)
-
-### Community 254 - "Browse Repository"
-Cohesion: 0.18
-Nodes (10): ../library/browse_filter.dart, _api, browse, BrowseRepository, browseRepositoryProvider, libraries, _pageLimit, search (+2 more)
-
-### Community 255 - "API Authentication"
+### Community 267 - "API Authentication Helpers"
 Cohesion: 0.18
 Nodes (9): apiKey, ApiKeyAuth, apiKeyPrefix, applyToParams, location, paramName, applyToParams, Authentication (+1 more)
 
-### Community 256 - "Up Next Detection"
+### Community 268 - "Up Next Detection"
 Cohesion: 0.24
 Nodes (4): isRealEnd(), REAL_END_SLACK_SECONDS, SeekHold, UP_NEXT_ARM_SECONDS
 
-### Community 257 - "App Entry Point"
+### Community 269 - "App Entry & Media Session"
 Cohesion: 0.20
 Nodes (9): api/client_identity.dart, app.dart, features/player/argosy_audio_handler.dart, _initMediaSession, isTv, load, main, package:flutter_foreground_task/flutter_foreground_task.dart (+1 more)
 
-### Community 258 - "Library Ownership Cache"
+### Community 270 - "Account Ownership & Cache"
 Cohesion: 0.20
 Nodes (6): ownerCache, Invariant: DeleteAccount Refuses Owners of Library Rows, Invariant: Instance Ownership (ARGY-167), Invariant: Reset Revokes Devices, Change Does Not, AccountSummary Schema, RWMutex
 
-### Community 259 - "Service Token Storage"
+### Community 271 - "Service Token Auth Tests"
 Cohesion: 0.38
 Nodes (9): hashToken(), auditRows(), bearerReq(), Store, T, TestRefusalLimiterIsBounded(), TestServiceTokenMiddlewareStampsAndAuditsRefusals(), TestServiceTokenStorageRevokeListAndAudit() (+1 more)
 
-### Community 260 - "Full-Text Search Store"
+### Community 272 - "Search Store & Query"
 Cohesion: 0.22
 Nodes (7): Context, Store, searchTSQuery(), T, TestSearchStore(), TestSearchTSQuery(), SearchResults
 
-### Community 261 - "Media File Probing"
+### Community 273 - "Media File Probe Parsing"
 Cohesion: 0.33
 Nodes (8): Context, RawMessage, parseProbe(), ProbeFile(), T, TestParseProbe(), TestParseProbeMissingDuration(), Probe
 
-### Community 262 - "System API Client"
+### Community 274 - "System API Client"
 Cohesion: 0.20
 Nodes (9): ApiClient, apiClient, getHealth, getHealthWithHttpInfo, ping, pingWithHttpInfo, SystemApi, _Ping (+1 more)
 
-### Community 263 - "Web Build Scripts"
+### Community 275 - "Frontend Build Scripts"
 Cohesion: 0.20
 Nodes (10): scripts, build, dev, format, format:check, gen:api, lint, preview (+2 more)
 
-### Community 264 - "Next Episode Lookup"
+### Community 276 - "Next Episode Lookup"
 Cohesion: 0.22
 Nodes (5): NEXT_EPISODE_MAX_ATTEMPTS, NEXT_EPISODE_RETRY_GAP_MS, NextEpisodeLookup, NextEpisodeOptions, State
 
-### Community 265 - "Playback Event Types"
+### Community 277 - "Playback Event Types"
 Cohesion: 0.22
 Nodes (5): PlaybackEvent, PlaybackEventCause, PlaybackEventDelivery, PlaybackEventKind, PlaybackEventNetwork
 
-### Community 266 - "Route Recording Middleware"
+### Community 279 - "Route Recording Middleware"
 Cohesion: 0.31
 Nodes (4): RouteRecorder, Mutex, ResponseWriter, NewRouteRecorder()
 
-### Community 267 - "Movie Hash Utility"
+### Community 280 - "Stow Planning Logic"
+Cohesion: 0.39
+Nodes (7): humanBytes(), planStow(), T, TestHumanBytes(), TestPlanStow(), TestPlanStowUnlimitedPassthrough(), stowPlan
+
+### Community 281 - "Media Source Abstraction"
+Cohesion: 0.25
+Nodes (5): Time, Context, ReadCloser, Entry, fakeSource
+
+### Community 282 - "Movie Hash Utility"
 Cohesion: 0.39
 Nodes (7): min64(), MovieHash(), sumChunk(), T, TestMovieHashDeterministicAndLong(), TestMovieHashEmpty(), TestMovieHashSmallFile()
 
-### Community 268 - "Stream URL Builder"
+### Community 283 - "Stream URL Builder"
 Cohesion: 0.22
 Nodes (8): _baseUrl, beacon, _build, streamItem, StreamUrls, subtitle, _token, transcodeFile
 
-### Community 269 - "Session Duration Pinning"
-Cohesion: 0.22
-Nodes (8): catalogDuration, client, _controller, main, _plugin, package:better_player_plus/better_player_plus.dart, package:better_player_plus/src/video_player/video_player_platform_interface.dart, required bool isTranscode,
-  double
-
-### Community 270 - "Write Gate Progress"
+### Community 284 - "Write Gate Progress Tracking"
 Cohesion: 0.25
 Nodes (3): StoredPlace, UNCHANGED_EPSILON_S, WriteGate
 
-### Community 271 - "Saved Progress Reader"
+### Community 285 - "Saved Progress Read Tests"
 Cohesion: 0.22
 Nodes (3): fast, Step, steps
 
-### Community 272 - "Transcode API Docs"
+### Community 286 - "Transcode API Surface"
 Cohesion: 0.25
 Nodes (8): TranscodeApi.getTranscodeCache, TranscodeApi.getTranscodeCapabilities, TranscodeApi.getTranscodeFile, TranscodeApi.listTranscodeSessions, Model: TranscodeSession, TranscodeApi.startTranscode, TranscodeApi.stopTranscode, TranscodeApi
 
-### Community 273 - "Client Write Tracker"
+### Community 287 - "Client Tracker Store"
 Cohesion: 0.54
 Nodes (4): clientTracker, Store, Map, Time
 
-### Community 274 - "Playback Event Queue"
-Cohesion: 0.25
-Nodes (7): DateTime, clock, dir, event, file, main, queue
+### Community 288 - "Healthcheck CLI Command"
+Cohesion: 0.39
+Nodes (6): Config, runHealthcheck(), T, TestHealthcheckProbesWhenADatabaseIsConfigured(), TestHealthcheckRefusesAConfiglessContainerWithoutProbing(), TestHealthcheckStillFailsOnDegraded()
 
-### Community 275 - "Player Feature Tickets"
+### Community 289 - "Changelog & Release Notes"
 Cohesion: 0.25
 Nodes (8): ARGY-107: Recover reaped session; keepalive while paused, ARGY-160: Change-password UI (web-only), ARGY-184/173: TV focus, ARGY-239: Mobile keepalive fix (follow-up to ARGY-107), ARGY-247: Wrong-password wording (mobile-only), ARGY-249: App version in Settings, ARGY-259: Umbrella gap ticket, ARGY-90/101: Credits-triggered Up Next
 
-### Community 276 - "Subtitle Service"
-Cohesion: 0.48
-Nodes (4): Context, Logger, Mutex, Service
+### Community 290 - "Catalog & Stream Tests"
+Cohesion: 0.25
+Nodes (6): Context, Pool, T, ownerAccountID(), T, TestStreamHandler()
 
-### Community 277 - "Build Version Identity"
+### Community 291 - "Library Override Application"
+Cohesion: 0.50
+Nodes (5): Context, Scanner, readAll(), topDir(), Source
+
+### Community 292 - "VTT Subtitle Service"
+Cohesion: 0.43
+Nodes (5): Context, Logger, Mutex, NewService(), Service
+
+### Community 293 - "Build Version Identity"
 Cohesion: 0.39
 Nodes (6): Get(), T, strptr(), TestGet(), TestGetDoesNotAliasPackageState(), Identity
 
-### Community 278 - "URL Profile Controllers"
-Cohesion: 0.25
-Nodes (8): BaseUrlController, ProfileEpoch, LibraryFilterController, SearchQuery, _BaseUrl, _Fixed, _FixedBase, Notifier
-
-### Community 279 - "Architecture Map Checker"
+### Community 294 - "Architecture Map Validation"
 Cohesion: 0.32
 Nodes (6): annotate(), cited, drift_by, drift_how, ensure_pinned(), architecture-map-check.sh script
 
-### Community 280 - "VTT Subtitle Formatting"
+### Community 295 - "VTT Parsing Utilities"
 Cohesion: 0.46
 Nodes (7): formatTs(), parseTs(), parseVttCues(), shiftTimingLine(), shiftVtt(), vttBlocks(), VttCue
 
-### Community 281 - "Browse Facets"
+### Community 296 - "Facet Filtering Store"
 Cohesion: 0.29
 Nodes (5): Facet, FacetType, Context, Facet, Store
 
-### Community 282 - "HTTP Server Middleware"
+### Community 297 - "HTTP Server Middleware Wiring"
 Cohesion: 0.48
 Nodes (7): MiddlewareFunc, ServeMux, ServerInterface, StdHTTPServerOptions, HandlerFromMux(), HandlerFromMuxWithBaseURL(), HandlerWithOptions()
 
-### Community 283 - "Stow API Docs"
+### Community 298 - "Stow API Surface"
 Cohesion: 0.29
 Nodes (7): StowApi.deleteStowJob, StowApi.getStowFile, StowApi.getStowJob, StowApi.listStowJobs, Model: StowJob, StowApi, StowApi.stowItem
 
-### Community 284 - "App Theme System"
-Cohesion: 0.29
-Nodes (6): argosy_theme.dart, base, buildArgosyThemeTv, copyWith, _scaleUp, up
-
-### Community 285 - "PR Review Workflows"
+### Community 299 - "PR Review Workflow"
 Cohesion: 0.38
 Nodes (7): CLAUDE.md — Argosy Project Documentation, SERV-126: Triage reviews PRs never reviewed (construct-server#141), SERV-59: Fresh-context PR Review, SERV-87: Workflow Fixes (max-turns, triage skip, cap overshoot), SERV-92: Shared PR Review Workflow Definition, Shared PR Review Reusable Workflow (construct-server), PR Review Workflow
 
-### Community 286 - "Player Parity Docs"
+### Community 300 - "Player Parity Documentation"
 Cohesion: 0.33
 Nodes (7): Player Parity Documentation, ARGY-233: Parity audit, Phone Client (mobile/argosy/lib, better_player/ExoPlayer), PlaybackController (shared phone/TV), Server (internal/), TV Client (mobile/argosy/lib, better_player/ExoPlayer), Web Client (web/src, hls.js)
 
-### Community 287 - "Library Identity Tests"
+### Community 301 - "Library Identity Tests"
 Cohesion: 0.57
 Nodes (6): Pool, T, identityPool(), TestItemSourceCarriesIdentity(), TestLiveItemsMatchesTheDirectoriesVTTWrites(), TestStowFileAnswersGoneForReplacedSource()
 
-### Community 288 - "Server Health Handlers"
+### Community 302 - "Playback Context Handlers"
+Cohesion: 0.33
+Nodes (5): Context, handlers, Store, ResponseWriter, PlaybackInfo
+
+### Community 303 - "HTTP Handler Tests"
 Cohesion: 0.38
 Nodes (6): ResponseWriter, handlePing(), T, TestHandlePing(), TestHealthHandlerNoDB(), TestShutdownDrainsBeaconHub()
 
-### Community 289 - "Account API Models"
+### Community 304 - "Account Auth Models"
 Cohesion: 0.33
 Nodes (6): Account, AccountConflictError, AccountCreateResponse, AccountLookupResponse, LoginResponse, UserProfile
 
-### Community 290 - "Playback Info Models"
+### Community 305 - "Playback Info Validation"
 Cohesion: 0.27
 Nodes (4): PlaybackInfo, PlaybackInfoMethod, SubtitleTrack, SubtitleTrackSource
 
-### Community 291 - "System API Docs"
+### Community 306 - "OpenAPI System API"
 Cohesion: 0.33
 Nodes (6): SystemApi.getHealth, OpenAPI Generator, SystemApi.ping, SystemApi, argosy_api README, Dart OpenAPI Generator Config
 
-### Community 292 - "Link Health Recovery"
+### Community 307 - "Link Health & Request Limits"
 Cohesion: 0.40
 Nodes (6): ARGY-232: Web gap ticket (request limits, retry button, etc.), ARGY-240: Stowed titles keep opening offline, ARGY-334: Unreadable saved position handled with bounded retry then error state, ARGY-348: Request limits on silence, ARGY-349: LinkHealth bad connection recovery, LinkHealth (degraded/ok connection probe)
 
-### Community 293 - "App Routes Navigation"
+### Community 309 - "App Build Routes"
 Cohesion: 0.33
 Nodes (6): build, _go, Routes.home, Routes.library, Routes.search, Routes.settings
 
-### Community 294 - "App Icon Assets"
+### Community 310 - "App Icon Assets"
 Cohesion: 0.33
 Nodes (6): Apple Touch Icon (180x180 PNG Logo), Argosy Mark SVG Logo, Favicon 16x16 PNG, Favicon 32x32 PNG, Favicon 48x48 PNG, Favicon 512x512 PNG
 
-### Community 295 - "Device Caption Preferences"
+### Community 311 - "Device Caption Preferences"
 Cohesion: 0.40
 Nodes (3): DevicePreferences, DevicePreferencesCaptionBackground, DevicePreferencesCaptionPosition
 
-### Community 296 - "Movie List Params"
+### Community 312 - "Movie List Params"
 Cohesion: 0.40
 Nodes (3): ListMoviesParams, ListMoviesParamsSort, ListMoviesParamsWatched
 
-### Community 297 - "Series List Params"
+### Community 313 - "Series List Params"
 Cohesion: 0.40
 Nodes (3): ListSeriesParams, ListSeriesParamsSort, ListSeriesParamsWatched
 
-### Community 298 - "Stow Job Model"
+### Community 314 - "Stow Job State"
 Cohesion: 0.40
 Nodes (3): StowJob, StowJobMethod, StowJobState
 
-### Community 299 - "Project Overview Screenshots"
+### Community 315 - "Project Overview Screenshots"
 Cohesion: 0.40
 Nodes (5): Screenshot — Home Hero + Continue Watching, Screenshot — Home Continue Watching & Newly Arrived Rails, Screenshot — Cross-Device Resume Prompt, Cross-Device Resume, README.md — Argosy Project Overview
 
-### Community 301 - "Catalog Test Context"
-Cohesion: 0.40
-Nodes (4): Context, Pool, T, ownerAccountID()
-
-### Community 302 - "Event Deduplication Logic"
+### Community 317 - "Event Deduplication Logic"
 Cohesion: 0.50
 Nodes (3): Mutex, Time, eventDedupe
 
-### Community 303 - "Genre Names Tests"
+### Community 318 - "Genre Name Utilities"
 Cohesion: 0.40
 Nodes (3): GenreNames(), T, TestGenreNames()
 
-### Community 305 - "HTTP Basic Auth Client"
+### Community 320 - "Offline Playback Setup"
+Cohesion: 0.40
+Nodes (5): libraryApiProvider, flushPlaybackEvents, _offlineSetup, flushOfflineProgress, main
+
+### Community 321 - "HTTP Basic Auth"
 Cohesion: 0.40
 Nodes (4): applyToParams, HttpBasicAuth, password, username
 
-### Community 306 - "OpenAPI Generator Config"
+### Community 322 - "OpenAPI Generator Config"
 Cohesion: 0.40
 Nodes (4): generator-cli, version, $schema, spaces
 
-### Community 307 - "Release Please Config"
+### Community 323 - "Release Please Config"
 Cohesion: 0.40
 Nodes (4): bootstrap-sha, include-component-in-tag, packages, $schema
 
-### Community 308 - "Web Package Config"
+### Community 324 - "Web Package Config"
 Cohesion: 0.40
 Nodes (4): name, private, type, version
 
-### Community 309 - "Media Search Result Models"
+### Community 325 - "Browse Filter Theme"
+Cohesion: 0.50
+Nodes (4): @immutable, BrowseFilter, ArgosyTokens, ThemeExtension
+
+### Community 326 - "Media Search Models"
 Cohesion: 0.50
 Nodes (4): MediaItemSummary, SearchResults, SeriesPage, SeriesSummary
 
-### Community 310 - "Dev Stack Services"
+### Community 327 - "Dev Docker Stack"
 Cohesion: 0.83
 Nodes (4): Docker Compose Dev Stack, PostgreSQL Database Service, Go Server Service (air hot-reload), Vite Web Dev Server Service
 
-### Community 311 - "OpenAPI Spec Helpers"
+### Community 328 - "OpenAPI Spec Endpoints"
 Cohesion: 0.67
 Nodes (4): GetSpec(), GetSwagger(), T, PathToRawSpec()
 
-### Community 312 - "Auth Middleware Tests"
+### Community 329 - "Auth Middleware Tests"
 Cohesion: 0.67
 Nodes (3): T, TestRequireAdmin(), TestRequireProvisionToken()
 
-### Community 313 - "HTTP Response Utilities"
+### Community 330 - "HTTP Response Helpers"
 Cohesion: 0.67
 Nodes (3): Error(), ResponseWriter, JSON()
 
-### Community 314 - "HTTP Utilities Tests"
+### Community 331 - "HTTP Helper Tests"
 Cohesion: 0.67
 Nodes (3): T, TestError(), TestJSON()
 
-### Community 316 - "iOS Launch Image Assets"
+### Community 332 - "Browse Filter Tests"
+Cohesion: 0.67
+Nodes (3): T, TestBrowseFilters(), TestParseFilter()
+
+### Community 334 - "iOS Launch Images"
 Cohesion: 0.50
 Nodes (4): iOS Launch Image @1x (blank), iOS Launch Image @2x (blank), iOS Launch Image @3x (blank), Launch Screen Assets README
 
-### Community 317 - "Offline Stow Queue Store"
+### Community 335 - "Stow Queue Store"
 Cohesion: 0.50
 Nodes (4): MemoryStowQueue, StowQueueStore, ForegroundStowQueue, _RecordingQueue
 
-### Community 318 - "OAuth Client Auth"
+### Community 336 - "Responsive Breakpoints"
+Cohesion: 0.50
+Nodes (3): isExpandedWidth, kExpandedWidth, package:flutter/widgets.dart
+
+### Community 337 - "OAuth Token Auth"
 Cohesion: 0.50
 Nodes (3): accessToken, applyToParams, OAuth
 
-### Community 319 - "Prettier Code Format Config"
+### Community 338 - "Prettier Config"
 Cohesion: 0.50
 Nodes (3): printWidth, semi, singleQuote
 
-### Community 328 - "Auth Login API"
+### Community 347 - "Login API Models"
 Cohesion: 0.67
 Nodes (3): AuthApi.login, Model: LoginRequest, Model: LoginResponse
 
-### Community 329 - "App Icon Assets"
+### Community 348 - "App Brand Icons"
 Cohesion: 0.67
 Nodes (3): Argosy Wordmark SVG (currentColor), Android App Icon — hdpi launcher, Mobile Brand App Icon PNG
 
-### Community 330 - "HLS Playback Start Tickets"
+### Community 349 - "HLS Playback Start Position"
 Cohesion: 1.00
 Nodes (3): ARGY-103: Start at 0, not live edge, ARGY-228: #EXT-X-START in served media playlists, ARGY-258: Gap ticket for start-at-0 on phone/TV
 
-### Community 332 - "Brand App Icon Assets"
+### Community 352 - "App Icon Variants"
 Cohesion: 1.00
 Nodes (3): App Icon Foreground (Ship Logo, Light on White), Argosy Brand Mark Light (Ship Logo on Dark), iOS App Icon 1024x1024 @1x
 
+### Community 353 - "Pin Pairing Controls"
+Cohesion: 0.67
+Nodes (3): PinPairingController, ControlsVisibility, ChangeNotifier
+
 ## Knowledge Gaps
-- **4586 isolated node(s):** `github.com/Einlanzerous/argosy`, `AccountCreateRequest`, `AccountUpdateRequest`, `CreateVaultRequest`, `DeviceRenameRequest` (+4581 more)
+- **4645 isolated node(s):** `github.com/Einlanzerous/argosy`, `AccountCreateRequest`, `AccountUpdateRequest`, `CreateVaultRequest`, `DeviceRenameRequest` (+4640 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **142 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **145 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Plan Review Procedure` connect `FFmpeg Version Pinning` to `Playback Controller Audio`, `Library Ownership Cache`, `Account Lifecycle Router`, `Hardware Encode Capabilities`, `FFmpeg Package Args`, `Client Auth Middleware`, `Player Parity Docs`, `TV Player Controls`, `Session Identity Transcode`, `API Request Models`, `Architecture Concepts and Docs`, `Encoder Codec Resolution`, `Auth and Device Registration`, `Flutter App Dependencies`, `Device Capabilities`, `Project Entry Points`, `SPA Handler Caching`, `FFmpeg Manifest Tests`, `Playback Planning Handler`?**
-  _High betweenness centrality (0.349) - this node is a cross-community bridge._
-- **Why does `Request` connect `Server API Route Handlers` to `Account Lifecycle Router`, `Service Token Storage`, `FFmpeg Package Args`, `Route Recording Middleware`, `Proxy Rate Limiter`, `Stale Transcode Job Tests`, `HTTP Server Middleware`, `Server Health Handlers`, `Library Request Handlers`, `TMDB Image Client`, `Session Handler Methods`, `OpenSubtitles Client`, `Subtitle Service Tests`, `Vault Handlers`, `Scan API Handlers`, `Beacon Stream Handler`, `Playback Planning Handler`, `Client Trace Context`, `Library Stow Handler`, `TMDB Adaptive Rate Test`?**
+- **Why does `Plan Review Procedure` connect `Project Conventions & Pins` to `Video Playback Controller`, `Account Auth Routing`, `Hardware Encoder Capabilities`, `Device Registration Auth`, `FFmpeg Package Args`, `Account Ownership & Cache`, `API Client Middleware`, `TV Player Controls`, `Session Identity Keys`, `Player Parity Documentation`, `Architecture Concepts Docs`, `API Request Models`, `Flutter Dependencies`, `Device Capability Detection`, `FFmpeg Manifest Tests`, `Account Audit Management`, `Project Entrypoint & Infrastructure`, `SPA Handler & Caching`, `FFmpeg Transcode Args`, `Audio Track Transcoding`?**
+  _High betweenness centrality (0.353) - this node is a cross-community bridge._
+- **Why does `Request` connect `Server API Handler Wrappers` to `Account Auth Routing`, `FFmpeg Package Args`, `Proxy Rate Limiting`, `Service Token Auth Tests`, `Stale Job State Tests`, `Route Recording Middleware`, `HTTP Server Middleware Wiring`, `Playback Context Handlers`, `HTTP Handler Tests`, `TMDB Image Client`, `OpenSubtitles Client`, `Subtitle Service Tests`, `Vault Handlers`, `Session List Handlers`, `HTTP Handler Middleware`, `Playback Progress Handlers`, `Account Audit Management`, `Scan Handler & Status`, `Device Client Tracing`, `Audio Track Transcoding`, `Beacon Stream Handlers`, `TMDB Adaptive Rate Tests`, `Library Route Handlers`?**
   _High betweenness centrality (0.049) - this node is a cross-community bridge._
-- **Why does `Pull Request Template` connect `Architecture Concepts and Docs` to `Playback Controller Audio`, `Stream Token Management`, `Playback Planning Handler`, `TV Player Controls`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `NewManager()` connect `Transcode Rung Selection` to `Burn-In Transcode Tests`, `Session Identity Keys`, `Service Auth Tests`, `Argosy Main Entry`, `Transcode Handler Tests`, `Transcode Quality Rungs`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
 - **What connects `github.com/Einlanzerous/argosy`, `AccountCreateRequest`, `AccountUpdateRequest` to the rest of the system?**
-  _4586 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Playback Controller Audio` be split into smaller, more focused modules?**
+  _4645 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Video Playback Controller` be split into smaller, more focused modules?**
   _Cohesion score 0.0111731843575419 - nodes in this community are weakly interconnected._
-- **Should `Stream Token Management` be split into smaller, more focused modules?**
+- **Should `Stream Session Management` be split into smaller, more focused modules?**
   _Cohesion score 0.022413793103448276 - nodes in this community are weakly interconnected._
-- **Should `Account Lifecycle Router` be split into smaller, more focused modules?**
-  _Cohesion score 0.05717382468500203 - nodes in this community are weakly interconnected._
+- **Should `Account Auth Routing` be split into smaller, more focused modules?**
+  _Cohesion score 0.07169529499626587 - nodes in this community are weakly interconnected._
