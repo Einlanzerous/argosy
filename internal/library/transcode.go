@@ -425,8 +425,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		"video", src.video, "audio", src.audio, "height", src.height, "clientHevc", clientHEVC,
 		"clientHevcHardware", clientHEVCHardware, "highBitDepth", src.highBitDepth,
 		"burnInSubtitle", burnIn, "minHeight", minHeight, "maxHeight", maxHeight,
-		"quality", quality,
-		"rungs", transcode.FormatRungs(rungs)}
+		"rungs", transcode.FormatRungs(rungs), "quality", quality}
 	if err != nil {
 		h.logger.Info("transcode decision", decision...)
 	} else {
