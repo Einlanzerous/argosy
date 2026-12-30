@@ -22,6 +22,9 @@ class PlaybackEvent {
     this.sessionId,
     this.bufferedAheadSeconds,
     this.delivery,
+    this.eventId,
+    this.occurredAt,
+    this.network,
   });
 
   PlaybackEventKindEnum kind;
@@ -50,6 +53,15 @@ class PlaybackEvent {
   /// Delivery method, when the client knows it.
   PlaybackEventDeliveryEnum? delivery;
 
+  /// Client-minted id for this one event (ARGY-331). A client that queues events and resends them after a lost response sends the same id each time; the server logs an id it has already accepted from the same account once and answers 204 to the repeat. Absent for older clients, which are never deduplicated.
+  String? eventId;
+
+  /// When the stall happened on the client's clock (ARGY-331), so a report delivered late is not logged as new. Untrusted: the server keeps its own receive time, and uses this only when it is not in the future beyond a small skew and not older than a week; otherwise it is ignored and the log says so. Absent for older clients.
+  DateTime? occurredAt;
+
+  /// Connection type when the stall began (ARGY-331). Nothing finer: no SSID, carrier, address or location.
+  PlaybackEventNetworkEnum? network;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is PlaybackEvent &&
     other.kind == kind &&
@@ -60,7 +72,10 @@ class PlaybackEvent {
     other.recovered == recovered &&
     other.sessionId == sessionId &&
     other.bufferedAheadSeconds == bufferedAheadSeconds &&
-    other.delivery == delivery;
+    other.delivery == delivery &&
+    other.eventId == eventId &&
+    other.occurredAt == occurredAt &&
+    other.network == network;
 
   @override
   int get hashCode =>
@@ -73,10 +88,13 @@ class PlaybackEvent {
     (recovered == null ? 0 : recovered!.hashCode) +
     (sessionId == null ? 0 : sessionId!.hashCode) +
     (bufferedAheadSeconds == null ? 0 : bufferedAheadSeconds!.hashCode) +
-    (delivery == null ? 0 : delivery!.hashCode);
+    (delivery == null ? 0 : delivery!.hashCode) +
+    (eventId == null ? 0 : eventId!.hashCode) +
+    (occurredAt == null ? 0 : occurredAt!.hashCode) +
+    (network == null ? 0 : network!.hashCode);
 
   @override
-  String toString() => 'PlaybackEvent[kind=$kind, positionSeconds=$positionSeconds, durationMs=$durationMs, cause=$cause, ended=$ended, recovered=$recovered, sessionId=$sessionId, bufferedAheadSeconds=$bufferedAheadSeconds, delivery=$delivery]';
+  String toString() => 'PlaybackEvent[kind=$kind, positionSeconds=$positionSeconds, durationMs=$durationMs, cause=$cause, ended=$ended, recovered=$recovered, sessionId=$sessionId, bufferedAheadSeconds=$bufferedAheadSeconds, delivery=$delivery, eventId=$eventId, occurredAt=$occurredAt, network=$network]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -108,6 +126,21 @@ class PlaybackEvent {
       json[r'delivery'] = this.delivery;
     } else {
       json[r'delivery'] = null;
+    }
+    if (this.eventId != null) {
+      json[r'eventId'] = this.eventId;
+    } else {
+      json[r'eventId'] = null;
+    }
+    if (this.occurredAt != null) {
+      json[r'occurredAt'] = this.occurredAt!.toUtc().toIso8601String();
+    } else {
+      json[r'occurredAt'] = null;
+    }
+    if (this.network != null) {
+      json[r'network'] = this.network;
+    } else {
+      json[r'network'] = null;
     }
     return json;
   }
@@ -146,6 +179,9 @@ class PlaybackEvent {
             ? null
             : num.parse('${json[r'bufferedAheadSeconds']}'),
         delivery: PlaybackEventDeliveryEnum.fromJson(json[r'delivery']),
+        eventId: mapValueOfType<String>(json, r'eventId'),
+        occurredAt: mapDateTime(json, r'occurredAt', r''),
+        network: PlaybackEventNetworkEnum.fromJson(json[r'network']),
       );
     }
     return null;
@@ -422,6 +458,86 @@ class PlaybackEventDeliveryEnumTypeTransformer {
 
   /// Singleton [PlaybackEventDeliveryEnumTypeTransformer] instance.
   static PlaybackEventDeliveryEnumTypeTransformer? _instance;
+}
+
+
+/// Connection type when the stall began (ARGY-331). Nothing finer: no SSID, carrier, address or location.
+class PlaybackEventNetworkEnum {
+  /// Instantiate a new enum with the provided [value].
+  const PlaybackEventNetworkEnum._(this.value);
+
+  /// The underlying value of this enum member.
+  final String value;
+
+  @override
+  String toString() => value;
+
+  String toJson() => value;
+
+  static const wifi = PlaybackEventNetworkEnum._(r'wifi');
+  static const cellular = PlaybackEventNetworkEnum._(r'cellular');
+  static const other = PlaybackEventNetworkEnum._(r'other');
+  static const unknown = PlaybackEventNetworkEnum._(r'unknown');
+
+  /// List of all possible values in this [enum][PlaybackEventNetworkEnum].
+  static const values = <PlaybackEventNetworkEnum>[
+    wifi,
+    cellular,
+    other,
+    unknown,
+  ];
+
+  static PlaybackEventNetworkEnum? fromJson(dynamic value) => PlaybackEventNetworkEnumTypeTransformer().decode(value);
+
+  static List<PlaybackEventNetworkEnum> listFromJson(dynamic json, {bool growable = false,}) {
+    final result = <PlaybackEventNetworkEnum>[];
+    if (json is List && json.isNotEmpty) {
+      for (final row in json) {
+        final value = PlaybackEventNetworkEnum.fromJson(row);
+        if (value != null) {
+          result.add(value);
+        }
+      }
+    }
+    return result.toList(growable: growable);
+  }
+}
+
+/// Transformation class that can [encode] an instance of [PlaybackEventNetworkEnum] to String,
+/// and [decode] dynamic data back to [PlaybackEventNetworkEnum].
+class PlaybackEventNetworkEnumTypeTransformer {
+  factory PlaybackEventNetworkEnumTypeTransformer() => _instance ??= const PlaybackEventNetworkEnumTypeTransformer._();
+
+  const PlaybackEventNetworkEnumTypeTransformer._();
+
+  String encode(PlaybackEventNetworkEnum data) => data.value;
+
+  /// Decodes a [dynamic value][data] to a PlaybackEventNetworkEnum.
+  ///
+  /// If [allowNull] is true and the [dynamic value][data] cannot be decoded successfully,
+  /// then null is returned. However, if [allowNull] is false and the [dynamic value][data]
+  /// cannot be decoded successfully, then an [UnimplementedError] is thrown.
+  ///
+  /// The [allowNull] is very handy when an API changes and a new enum value is added or removed,
+  /// and users are still using an old app with the old code.
+  PlaybackEventNetworkEnum? decode(dynamic data, {bool allowNull = true}) {
+    if (data != null) {
+      switch (data) {
+        case r'wifi': return PlaybackEventNetworkEnum.wifi;
+        case r'cellular': return PlaybackEventNetworkEnum.cellular;
+        case r'other': return PlaybackEventNetworkEnum.other;
+        case r'unknown': return PlaybackEventNetworkEnum.unknown;
+        default:
+          if (!allowNull) {
+            throw ArgumentError('Unknown enum value to decode: $data');
+          }
+      }
+    }
+    return null;
+  }
+
+  /// Singleton [PlaybackEventNetworkEnumTypeTransformer] instance.
+  static PlaybackEventNetworkEnumTypeTransformer? _instance;
 }
 
 

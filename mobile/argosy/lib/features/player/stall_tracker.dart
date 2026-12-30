@@ -18,6 +18,7 @@ class StallReport {
     required this.duration,
     required this.cause,
     required this.ended,
+    required this.startedAt,
     this.recovered = false,
     this.bufferedAheadSeconds,
   });
@@ -25,6 +26,10 @@ class StallReport {
   /// Playhead when the stall began, in the player's own timeline. The
   /// controller turns it into absolute media time before sending.
   final double positionSeconds;
+
+  /// When the stall began, on this device's clock: the time the event happened,
+  /// whenever it ends up being delivered (ARGY-331).
+  final DateTime startedAt;
   final Duration duration;
   final StallCause cause;
 
@@ -141,6 +146,11 @@ class StallTracker {
   /// reported (an error while playing is not a stall).
   void recover() => _finish(ended: false, recovered: true);
 
+  /// Playback ended in an unrecoverable error. A stall still open is the last
+  /// thing the viewer saw, so it is reported with the time so far and
+  /// `ended: false` (ARGY-331). Without an open stall nothing is reported.
+  void fail() => _finish(ended: false);
+
   bool _within(DateTime? at, DateTime now) =>
       at != null && now.difference(at) <= causeWindow;
 
@@ -157,6 +167,7 @@ class StallTracker {
     onReport(
       StallReport(
         positionSeconds: _stallPosition,
+        startedAt: start,
         duration: took,
         cause: _stallCause,
         ended: ended,

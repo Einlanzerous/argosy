@@ -38,6 +38,8 @@ type handlers struct {
 	// language set, surfaced on PlaybackInfo so pickers can fold the rest
 	// behind "More options" (ARGY-154).
 	preferredLangs []string
+	// playbackDedupe makes a resent playback event log once (ARGY-331).
+	playbackDedupe eventDedupe
 }
 
 // RegisterRoutes wires the auth-scoped browse endpoints and the public artwork

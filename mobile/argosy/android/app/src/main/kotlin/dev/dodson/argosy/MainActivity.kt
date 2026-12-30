@@ -15,6 +15,8 @@ import android.graphics.drawable.Icon
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -75,6 +77,10 @@ class MainActivity : AudioServiceActivity() {
                     // leanback/television features are a belt-and-suspenders
                     // fallback for boxes that under-report the mode.
                     "isTelevision" -> result.success(isTelevision())
+                    // Transport class of the active connection, for stall
+                    // reports (ARGY-331): wifi / cellular / other / unknown.
+                    // Never an SSID, address or carrier.
+                    "networkType" -> result.success(networkType())
                     else -> result.notImplemented()
                 }
             }
@@ -207,6 +213,23 @@ class MainActivity : AudioServiceActivity() {
             runCatching { setPictureInPictureParams(buildPipParams()) }
         }
         pip?.invokeMethod("pipChanged", isInPictureInPictureMode)
+    }
+
+    // Needs only ACCESS_NETWORK_STATE (a normal permission, no prompt). Any
+    // failure is "unknown": this must never throw into a stall report.
+    private fun networkType(): String {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return "unknown"
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "unknown"
+            when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                else -> "other"
+            }
+        } catch (_: Exception) {
+            "unknown"
+        }
     }
 
     private fun isTelevision(): Boolean {

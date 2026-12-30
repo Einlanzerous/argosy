@@ -5,11 +5,15 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Einlanzerous/argosy/internal/auth"
 )
+
+const eventBase = `"kind":"stall","positionSeconds":10,"durationMs":2000,"cause":"play"`
 
 func postPlaybackEvent(h *handlers, itemID, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/items/"+itemID+"/playback-events", strings.NewReader(body))
@@ -109,6 +113,9 @@ func TestPlaybackEventRejectsGarbage(t *testing.T) {
 		"absurd dur":     `{"kind":"stall","positionSeconds":1,"durationMs":999999999999,"cause":"play"}`,
 		"negative ahead": `{"kind":"stall","positionSeconds":1,"durationMs":1,"cause":"play","bufferedAheadSeconds":-2}`,
 		"bad delivery":   `{"kind":"stall","positionSeconds":1,"durationMs":1,"cause":"play","delivery":"carrier-pigeon"}`,
+		"bad network":    `{` + eventBase + `,"network":"carrier-pigeon"}`,
+		"bad time":       `{` + eventBase + `,"occurredAt":"yesterday-ish"}`,
+		"forged eventId": `{` + eventBase + `,"eventId":"a\nlevel=ERROR msg=pwned"}`,
 		"forged session": `{"kind":"stall","positionSeconds":1,"durationMs":1,"cause":"play","sessionId":"a\nlevel=ERROR msg=pwned"}`,
 	}
 	for name, body := range cases {
@@ -125,5 +132,111 @@ func TestPlaybackEventRejectsGarbage(t *testing.T) {
 	}
 	if buf.Len() != 0 {
 		t.Errorf("rejected events must not log, got:\n%s", buf.String())
+	}
+}
+
+// ARGY-331: a late report carries its original time and the network type, and
+// the server's own receive time stays the line's timestamp.
+func TestPlaybackEventLogsOriginalTimeAndNetwork(t *testing.T) {
+	h, itemID := stowFixture(t, "film.mp4", 1024)
+	var buf bytes.Buffer
+	h.logger = slog.New(slog.NewTextHandler(&buf, nil))
+
+	at := time.Now().Add(-10 * time.Minute).UTC().Truncate(time.Second)
+	rec := postPlaybackEvent(h, itemID, `{`+eventBase+`,"network":"cellular","eventId":"ev-1","occurredAt":"`+at.Format(time.RFC3339)+`"}`)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204 (body %s)", rec.Code, rec.Body.String())
+	}
+	out := buf.String()
+	for _, want := range []string{"net=cellular", "event_at=" + at.Format(time.RFC3339), "late_s=6"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("log line missing %q:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(out, "time=") {
+		t.Errorf("the server's receive time must stay on the line:\n%s", out)
+	}
+}
+
+// A client clock that is far ahead or far behind is not believed.
+func TestPlaybackEventDistrustsImplausibleTime(t *testing.T) {
+	h, itemID := stowFixture(t, "film.mp4", 1024)
+	cases := map[string]struct{ at, want string }{
+		"future": {time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339), "event_at=future"},
+		"stale":  {time.Now().Add(-30 * 24 * time.Hour).UTC().Format(time.RFC3339), "event_at=stale"},
+	}
+	for name, c := range cases {
+		var buf bytes.Buffer
+		h.logger = slog.New(slog.NewTextHandler(&buf, nil))
+		rec := postPlaybackEvent(h, itemID, `{`+eventBase+`,"occurredAt":"`+c.at+`"}`)
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("%s: status = %d, want 204", name, rec.Code)
+		}
+		if !strings.Contains(buf.String(), c.want) || strings.Contains(buf.String(), c.at) {
+			t.Errorf("%s: want %q and not the claimed time:\n%s", name, c.want, buf.String())
+		}
+	}
+}
+
+// A resend after a lost response logs once; a rejected request does not use up
+// its id; the same id from another account is a different event.
+func TestPlaybackEventResendLogsOnce(t *testing.T) {
+	h, itemID := stowFixture(t, "film.mp4", 1024)
+	var buf bytes.Buffer
+	h.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	body := `{` + eventBase + `,"eventId":"ev-resend"}`
+
+	// Rejected first (unknown item): must not consume the id.
+	if rec := postPlaybackEvent(h, "00000000-0000-0000-0000-0000000000aa", body); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown item: status = %d, want 404", rec.Code)
+	}
+	for i := range 3 {
+		if rec := postPlaybackEvent(h, itemID, body); rec.Code != http.StatusNoContent {
+			t.Fatalf("send %d: status = %d, want 204", i, rec.Code)
+		}
+	}
+	if n := strings.Count(buf.String(), "playback stall"); n != 1 {
+		t.Fatalf("got %d stall lines for one event id, want 1:\n%s", n, buf.String())
+	}
+
+	// No eventId (an older client): never deduplicated.
+	buf.Reset()
+	for range 2 {
+		postPlaybackEvent(h, itemID, `{`+eventBase+`}`)
+	}
+	if n := strings.Count(buf.String(), "playback stall"); n != 2 {
+		t.Fatalf("got %d lines for two id-less events, want 2", n)
+	}
+}
+
+// An older client's body, with none of the new fields, still logs as before.
+func TestPlaybackEventOlderClientBody(t *testing.T) {
+	h, itemID := stowFixture(t, "film.mp4", 1024)
+	var buf bytes.Buffer
+	h.logger = slog.New(slog.NewTextHandler(&buf, nil))
+	if rec := postPlaybackEvent(h, itemID, `{`+eventBase+`}`); rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204", rec.Code)
+	}
+	for _, want := range []string{"net=-", "event_at=-", "late_s=-"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("log line missing %q:\n%s", want, buf.String())
+		}
+	}
+}
+
+func TestEventDedupeBoundsAndExpiry(t *testing.T) {
+	var d eventDedupe
+	now := time.Now()
+	if !d.firstSeen("a", now) || d.firstSeen("a", now.Add(time.Hour)) {
+		t.Fatal("a repeat inside the window must be refused")
+	}
+	if !d.firstSeen("a", now.Add(dedupeTTL+time.Minute)) {
+		t.Fatal("an id past the window is new again")
+	}
+	for i := range dedupeCap + 500 {
+		d.firstSeen("k"+strconv.Itoa(i), now)
+	}
+	if len(d.seen) > dedupeCap {
+		t.Fatalf("seen holds %d ids, cap is %d", len(d.seen), dedupeCap)
 	}
 }

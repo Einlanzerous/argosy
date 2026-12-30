@@ -825,6 +825,10 @@ export interface paths {
          *     replayed offline, while an event is a one-shot observation that must
          *     never touch the resume position, the Beacon or the offline queue.
          *     `kind` leaves room for other event kinds later.
+         *
+         *     The mobile player keeps unsent events in a bounded on-device queue and
+         *     resends them when the link returns (ARGY-331), so `eventId` makes the
+         *     resend idempotent and `occurredAt` carries the original time.
          */
         post: operations["reportPlaybackEvent"];
         delete?: never;
@@ -1785,6 +1789,18 @@ export interface components {
              * @enum {string|null}
              */
             delivery?: "remux" | "transcode" | "direct" | null;
+            /** @description Client-minted id for this one event (ARGY-331). A client that queues events and resends them after a lost response sends the same id each time; the server logs an id it has already accepted from the same account once and answers 204 to the repeat. Absent for older clients, which are never deduplicated. */
+            eventId?: string | null;
+            /**
+             * Format: date-time
+             * @description When the stall happened on the client's clock (ARGY-331), so a report delivered late is not logged as new. Untrusted: the server keeps its own receive time, and uses this only when it is not in the future beyond a small skew and not older than a week; otherwise it is ignored and the log says so. Absent for older clients.
+             */
+            occurredAt?: string | null;
+            /**
+             * @description Connection type when the stall began (ARGY-331). Nothing finer: no SSID, carrier, address or location.
+             * @enum {string|null}
+             */
+            network?: "wifi" | "cellular" | "other" | "unknown" | null;
         };
         WatchedUpdate: {
             watched: boolean;
