@@ -107,6 +107,9 @@ type Spec struct {
 	// MaxHeight, which caps an offline package with different semantics.
 	MinRungHeight int
 	MaxRungHeight int
+	// Quality is the viewer's level (ARGY-235); the zero value is auto. A level
+	// is one capped H.264 re-encode and ignores the hints above.
+	Quality Quality
 }
 
 // burnsIn reports whether this spec draws an image subtitle into the video.
@@ -134,6 +137,11 @@ type StartRequest struct {
 	// values, and drops them on a remux — see sessionID.
 	MinRungHeight int
 	MaxRungHeight int
+	// Quality is the viewer's level (ARGY-235; zero = auto). A level always
+	// re-encodes to one H.264 rung: Method, VideoCodec and the hints are
+	// overridden for it (see levelRequest). The key carries it, so the levels of
+	// one request never share a session.
+	Quality Quality
 }
 
 // Session is an immutable snapshot of a transcode session's public state,
@@ -323,6 +331,7 @@ func NewManager(backend Backend, workDir string, idleTTL time.Duration, maxSess 
 // sessionID derives a deterministic id so repeat requests for the same content
 // (same account, item, start offset bucket, and encoder) join one session.
 func sessionID(req StartRequest) string {
+	req = levelRequest(req)
 	// Codec + method are part of the key so clients that negotiated different
 	// outputs (e.g. an HEVC-capable client remuxing 4K vs one transcoding to
 	// H.264 1080p) get distinct sessions rather than colliding on one. So is the
@@ -349,28 +358,44 @@ func sessionID(req StartRequest) string {
 	if shaped := shapedRungs(req); shaped != nil {
 		key += "|" + FormatRungs(shaped)
 	}
+	// A level names its one rung, so it keys on the level and never on the hints
+	// (shapedRungs is nil for it). Auto adds nothing.
+	key += qualityKey(req.Quality)
 	sum := sha256.Sum256([]byte(key))
 	return hex.EncodeToString(sum[:])[:16]
 }
 
-// PlannedRungs is the rung set a request will encode, widest first: nil for a
-// remux — a copy has one variant by construction, so the hints are dropped
-// before they reach the key or the encoder (ARGY-235 owns giving a remux a
-// ladder) — and otherwise the ladder for the source shaped by the hints per
-// ruling 4 (see boundedRungs). The raw Method is read here, before Start
-// normalises it: anything but MethodRemux is a transcode, as Start agrees.
+// levelRequest makes a level's request say what a level is: a transcode to
+// H.264, whatever the caller put in Method and VideoCodec. A request at auto is
+// returned untouched.
+func levelRequest(req StartRequest) StartRequest {
+	if req.Quality.IsLevel() {
+		req.Method = MethodTranscode
+		req.VideoCodec = CodecH264
+	}
+	return req
+}
+
+// PlannedRungs is the rung set a request will encode, widest first: the one
+// rung of a level (which never remuxes); nil for an auto remux — a copy has one
+// variant by construction, so the hints are dropped before they reach the key
+// or the encoder. A remux ladder is not planned. Otherwise it is the ladder for
+// the source shaped by the hints per ruling 4 (see boundedRungs). The raw Method
+// is read here, before Start normalises it: anything but MethodRemux is a
+// transcode, as Start agrees.
 func PlannedRungs(req StartRequest) []int {
+	req = levelRequest(req)
 	if req.Method == MethodRemux {
 		return nil
 	}
-	return rungHeights(boundedRungs(req.SourceHeight, req.VideoCodec, req.MinRungHeight, req.MaxRungHeight))
+	return rungHeights(resolveRungs(req.SourceHeight, req.VideoCodec, req.MinRungHeight, req.MaxRungHeight, req.Quality))
 }
 
 // shapedRungs returns the planned heights only when the hints changed the set
 // from the unbounded ladder; nil when there are no hints, on a remux, or when
 // the hints resolve to the full ladder anyway.
 func shapedRungs(req StartRequest) []int {
-	if req.Method == MethodRemux || (req.MinRungHeight <= 0 && req.MaxRungHeight <= 0) {
+	if req.Quality.IsLevel() || req.Method == MethodRemux || (req.MinRungHeight <= 0 && req.MaxRungHeight <= 0) {
 		return nil
 	}
 	planned := PlannedRungs(req)
@@ -397,6 +422,7 @@ func FormatRungs(rungs []int) string {
 // matching session is already live. Returns ErrAtCapacity at the concurrency
 // limit.
 func (m *Manager) Start(req StartRequest) (Session, error) {
+	req = levelRequest(req)
 	id := sessionID(req)
 
 	m.mu.Lock()
@@ -435,6 +461,7 @@ func (m *Manager) Start(req StartRequest) (Session, error) {
 		VideoCodec: req.VideoCodec, TranscodeAudio: req.TranscodeAudio, AudioTracks: req.AudioTracks,
 		BurnInSubtitle: req.BurnInSubtitle,
 		MinRungHeight:  req.MinRungHeight, MaxRungHeight: req.MaxRungHeight,
+		Quality: req.Quality,
 	})
 	return s.snapshot(), nil
 }
@@ -463,7 +490,7 @@ func (m *Manager) run(ctx context.Context, s *session, spec Spec) {
 			// describes what is served. The session id is not recomputed — the
 			// client already holds it.
 			spec.VideoCodec = CodecH264
-			rungs := rungHeights(boundedRungs(spec.SourceHeight, CodecH264, spec.MinRungHeight, spec.MaxRungHeight))
+			rungs := rungHeights(resolveRungs(spec.SourceHeight, CodecH264, spec.MinRungHeight, spec.MaxRungHeight, spec.Quality))
 			s.setRungs(rungs)
 			m.logger.Info("transcode fallback", "id", s.id, "item", s.itemID,
 				"encoder", EncoderSoftware, "codec", CodecH264, "rungs", FormatRungs(rungs))

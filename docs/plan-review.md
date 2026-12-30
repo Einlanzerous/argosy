@@ -102,8 +102,9 @@ variant or codec, or changes what a client asks for, must state all of:
    in `internal/transcode/session_identity_test.go` are the guards, and a plan
    that changes the key names how they change. Raw hint values in the key are blocking.
 3. **Whether remux and transcode diverge.** `PlannedRungs` returns nil for a
-   remux, a copy has one variant by construction, and ARGY-235 owns giving a
-   remux a ladder. A plan that applies a hint or rung to both says so.
+   remux, a copy has one variant by construction. A remux ladder is not planned.
+   A quality level (ARGY-235) never remuxes; its one rung is what `PlannedRungs`
+   returns. A plan that applies a hint or rung to both says so.
 
 A precedent cited for any of this is read, not trusted. `packageRung`
 (`internal/transcode/package.go`) is the *offline package* rung: one H.264 MP4,
