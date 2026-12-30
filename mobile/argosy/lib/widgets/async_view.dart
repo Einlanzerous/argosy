@@ -1,7 +1,9 @@
+import 'package:argosy_api/api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_providers.dart';
+import '../api/transient_error.dart';
 import '../features/auth/profile_scope.dart';
 import '../theme/argosy_colors.dart';
 
@@ -77,13 +79,24 @@ class _AsyncViewState<T> extends ConsumerState<AsyncView<T>> {
         child: CircularProgressIndicator(color: ArgosyColors.accent),
       ),
       error: (err, _) => _ErrorPanel(
-        message: err is ApiFailure
-            ? err.message
-            : "Something went wrong. Couldn't load this.",
+        message: _errorMessage(err),
         onRetry: onRetry,
       ),
     );
   }
+}
+
+/// The panel's line for [err]. A failure the API layer already worded keeps its
+/// words; a raw [ApiException] or a transport error that `isTransientError`
+/// accepts is worded by [mapApiError], so a dead link reads "Couldn't reach the
+/// server" and a 500 "The server had a problem" (ARGY-348). Anything else keeps
+/// the generic line.
+String _errorMessage(Object err) {
+  if (err is ApiFailure) return err.message;
+  if (err is ApiException || isTransientError(err)) {
+    return mapApiError(err).message;
+  }
+  return "Something went wrong. Couldn't load this.";
 }
 
 class _ErrorPanel extends StatelessWidget {
