@@ -326,6 +326,14 @@ class PlaybackController extends ChangeNotifier
   @visibleForTesting
   Future<void> Function(Duration to)? debugSeekPlayer;
 
+  /// Stand-ins for opening the stowed file and the `/stream` URL, so a test can
+  /// see which source a start or Retry chose and at what position (ARGY-336).
+  /// A throw simulates the plugin failing to open it.
+  @visibleForTesting
+  Future<void> Function(String path, double offset)? debugOpenLocal;
+  @visibleForTesting
+  Future<void> Function(String url, double offset)? debugOpenDirect;
+
   /// How many times a restart asked the (absent) native player to play.
   @visibleForTesting
   int debugPlayCalls = 0;
@@ -370,10 +378,7 @@ class PlaybackController extends ChangeNotifier
   void _readNetwork() {
     _stallNetwork = PlaybackEventNetworkEnum.unknown;
     unawaited(
-      networkReader().then<void>(
-        (n) => _stallNetwork = n,
-        onError: (_) {},
-      ),
+      networkReader().then<void>((n) => _stallNetwork = n, onError: (_) {}),
     );
   }
 
@@ -867,6 +872,18 @@ class PlaybackController extends ChangeNotifier
     _stalls.disarm();
     _safeNotify();
     try {
+      // A copy that is gone is the stowed-copy error, said plainly, rather than
+      // whatever the plugin makes of a path that opens nothing.
+      if (debugOpenLocal == null && !await File(localPath!).exists()) {
+        throw const FileSystemException('stowed copy missing');
+      }
+      final open = debugOpenLocal;
+      if (open != null) {
+        await open(localPath!, offset);
+        _everAttached = true;
+        _unreachedTarget = null;
+        return;
+      }
       // No `subtitles:` here on purpose: captions are driven through
       // selectSubtitle → _applyActiveSubtitle like every other playback path,
       // which keeps one selection mechanism rather than a second, parallel one
@@ -903,6 +920,14 @@ class PlaybackController extends ChangeNotifier
       // Direct play authenticates via the `?token=` URL (proven in the ARGY-77
       // spike); the Bearer header is sent too, belt-and-suspenders.
       final qp = (token != null && token!.isNotEmpty) ? '?token=$token' : '';
+      final open = debugOpenDirect;
+      if (open != null) {
+        await open('$baseUrl/api/v1/items/$itemId/stream$qp', offset);
+        _everAttached = true;
+        _delivery = 'direct';
+        _unreachedTarget = null;
+        return;
+      }
       await _player!.setupDataSource(
         BetterPlayerDataSource(
           BetterPlayerDataSourceType.network,
@@ -1311,7 +1336,13 @@ class PlaybackController extends ChangeNotifier
     errorMessage = null;
     _safeNotify();
     final at = _resumePoint();
-    if (isTranscode) {
+    if (isOffline) {
+      // A stowed title reopens its own file, as start() does: Retry must work
+      // with no connection, and must not stream a copy the phone already holds
+      // (ARGY-336). Stowed titles are never transcodes, but say so by checking
+      // the source first rather than relying on it.
+      await _startLocal(at);
+    } else if (isTranscode) {
       _recovery.reset(at);
       await _startTranscodeAt(at);
     } else {
