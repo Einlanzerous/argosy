@@ -378,7 +378,10 @@ class PlaybackController extends ChangeNotifier
   void _readNetwork() {
     _stallNetwork = PlaybackEventNetworkEnum.unknown;
     unawaited(
-      networkReader().then<void>((n) => _stallNetwork = n, onError: (_) {}),
+      networkReader().then<void>(
+        (n) => _stallNetwork = n,
+        onError: (_) {},
+      ),
     );
   }
 
