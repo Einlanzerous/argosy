@@ -225,8 +225,8 @@ class PlaybackController extends ChangeNotifier
 
   Timer? _upNextTimer;
 
-  /// Test seams for the countdown: a manual clock, a stand-in for the player's
-  /// playing state, and a way to run one tick without waiting on the timer.
+  /// Test seams for the countdown: a manual clock (stall timing reads it too),
+  /// a stand-in for the player's playing state, and a way to run one tick without waiting on the timer.
   @visibleForTesting
   DateTime Function() debugNow = DateTime.now;
   @visibleForTesting
@@ -344,7 +344,10 @@ class PlaybackController extends ChangeNotifier
   bool starting = false;
 
   /// Times rebuffers and reports each one to the server (ARGY-313).
-  late final StallTracker _stalls = StallTracker(onReport: _reportStall);
+  late final StallTracker _stalls = StallTracker(
+    onReport: _reportStall,
+    now: () => debugNow(),
+  );
 
   @visibleForTesting
   StallTracker get debugStalls => _stalls;

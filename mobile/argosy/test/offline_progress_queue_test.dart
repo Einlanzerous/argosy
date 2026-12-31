@@ -67,6 +67,24 @@ void main() {
     expect(await queue.pendingCount(), 0);
   });
 
+  // Finishing an episode offline reports the position and the finish at once, and
+  // they can be the first thing a new queue is asked to do (ARGY-353).
+  test('a position recorded while the file is still being read is kept', () async {
+    await queue.enqueue(itemId: 'old', positionSeconds: 5);
+    final reborn = OfflineProgressQueue(file: File('${dir.path}/queue.json'));
+    await Future.wait([
+      reborn.enqueue(itemId: 'a', positionSeconds: 100, watched: true),
+      reborn.enqueue(itemId: 'a', positionSeconds: 90),
+      for (var i = 0; i < 20; i++)
+        reborn.enqueue(itemId: 'item-$i', positionSeconds: 10),
+    ]);
+
+    expect(await reborn.pendingCount(), 22);
+    final api = _FakeLibraryApi();
+    await reborn.flush(api);
+    expect(api.watched, ['a']);
+  });
+
   test('keeps only the furthest position for an item', () async {
     await queue.enqueue(itemId: 'a', positionSeconds: 100);
     await queue.enqueue(itemId: 'a', positionSeconds: 900);
