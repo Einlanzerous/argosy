@@ -201,6 +201,23 @@ func TestPlanPlaybackMultiAudioTranscodesHiddenUnplayableTrack(t *testing.T) {
 	}
 }
 
+func TestNoAudioInTechnical(t *testing.T) {
+	for raw, want := range map[string]bool{
+		`{"streams":[{"codec_type":"video","codec_name":"h264"}]}`:                                           true,
+		`{"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"subtitle"}]}`:                 true,
+		`{"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio","codec_name":"aac"}]}`: false,
+		// An audio stream ffprobe could not name is still an audio stream.
+		`{"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio"}]}`: false,
+		``:               false,
+		`{"streams":[]}`: false,
+		`not json`:       false,
+	} {
+		if got := noAudioInTechnical([]byte(raw)); got != want {
+			t.Errorf("noAudioInTechnical(%s) = %v, want %v", raw, got, want)
+		}
+	}
+}
+
 func TestAudioTracksFromTechnical(t *testing.T) {
 	// Two audio streams (English dub tagged default + Japanese), interleaved with
 	// video/subtitle streams. Audio index is relative to audio streams, not the

@@ -121,6 +121,8 @@ type transcodeSource struct {
 	// audioTracks are the source's selectable audio streams (dub/sub); passed to
 	// the transcoder to emit multi-rendition HLS when there's more than one.
 	audioTracks []transcode.AudioTrack
+	// noAudio is true when the probe found video and no audio stream (ARGY-345).
+	noAudio bool
 	// technical is the stored ffprobe JSON, kept so a requested burn-in subtitle
 	// can be resolved against this item's own streams rather than trusted
 	// (ARGY-59).
@@ -165,6 +167,13 @@ func audioTracksFromTechnical(technical []byte) []transcode.AudioTrack {
 	return out
 }
 
+// noAudioInTechnical reports that the probe found video and no audio stream. A
+// missing or unreadable probe is not that: the file may well have sound.
+func noAudioInTechnical(technical []byte) bool {
+	video, _ := codecsFromTechnical(technical)
+	return video != "" && len(audioTracksFromTechnical(technical)) == 0
+}
+
 // itemSource resolves the absolute, traversal-safe media path plus the source
 // video height and codecs for an item the account owns. ok is false when the
 // item isn't found.
@@ -197,6 +206,7 @@ func (s *Store) itemSource(ctx context.Context, accountID, itemID string) (src t
 		video:        video,
 		audio:        audio,
 		audioTracks:  audioTracksFromTechnical(technical),
+		noAudio:      noAudioInTechnical(technical),
 		technical:    technical,
 	}, true, nil
 }
@@ -402,6 +412,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		VideoCodec:     plan.videoCodec,
 		TranscodeAudio: plan.transcodeAudio,
 		AudioTracks:    src.audioTracks,
+		NoAudio:        src.noAudio,
 		BurnInSubtitle: burnIn,
 		MinRungHeight:  rungMin,
 		MaxRungHeight:  rungMax,

@@ -252,7 +252,7 @@ func buildRemuxArgs(spec Spec) []string {
 		// NOT re-encode (copy ignores it), and BANDWIDTH is only a hint anyway for
 		// a lone video variant.
 		args = append(args, "-b:v", bandwidthHint(spec.SourceHeight))
-		return append(args, hlsMasterTail(audioGroupVSM(1, spec.AudioTracks))...)
+		return append(args, hlsMasterTail(groupedVSM(1, spec))...)
 	}
 	return append(args, singleOutputTail()...)
 }
@@ -302,7 +302,7 @@ func buildSingleTranscodeArgs(spec Spec, enc videoEncoder, codec string, r rung)
 	// enumerated audio track there is no group to reference, and the encode
 	// falls through to the bare media playlist like the copy does.
 	if multiAudio(spec) || needsCodecDeclaration(spec) {
-		return append(args, hlsMasterTail(audioGroupVSM(1, spec.AudioTracks))...)
+		return append(args, hlsMasterTail(groupedVSM(1, spec))...)
 	}
 	return append(args, singleOutputTail()...)
 }
@@ -328,11 +328,14 @@ func buildLadderArgs(spec Spec, enc videoEncoder, codec string, rungs []rung) []
 	for i := range rungs {
 		args = append(args, "-map", fmt.Sprintf("[v%do]", i))
 	}
-	if multiAudio(spec) {
+	switch {
+	case spec.NoAudio:
+		// Video-only variants (ARGY-345).
+	case multiAudio(spec):
 		// Each source track maps once and joins a shared audio group; the video
 		// rungs reference it (below) rather than each carrying a muxed copy.
 		args = append(args, audioMaps(spec)...)
-	} else {
+	default:
 		// Single-audio: the original scheme pairs one muxed audio copy per rung.
 		for range rungs {
 			args = append(args, "-map", "0:a:0")
@@ -346,8 +349,8 @@ func buildLadderArgs(spec Spec, enc videoEncoder, codec string, rungs []rung) []
 	args = append(args, "-c:a", "aac", "-b:a", audioBitrate, "-ac", "2")
 
 	var vsm string
-	if multiAudio(spec) {
-		vsm = audioGroupVSM(n, spec.AudioTracks)
+	if multiAudio(spec) || spec.NoAudio {
+		vsm = groupedVSM(n, spec)
 	} else {
 		var b strings.Builder
 		for i := range rungs {
@@ -529,18 +532,22 @@ const hevcParamSetBSF = "hevc_mp4toannexb"
 // common single-audio case, so leaving them on the byte-for-byte original output
 // keeps this fix off a path that already works.
 //
-// Requires at least one enumerated track: audioGroupVSM builds the audio group
-// from AudioTracks, and with none it would emit a video variant referencing an
-// empty group. A source with no stored ffprobe JSON lands there, and falls
-// through to the single-variant output as before.
+// Requires that the audio is known: either an enumerated track, for
+// audioGroupVSM to build the group from, or a source known to have none, whose
+// one variant references no group (ARGY-345). A source with no stored ffprobe
+// JSON is neither, and falls through to the single-variant output as before.
 func needsCodecDeclaration(spec Spec) bool {
-	return resolveCodec(spec.VideoCodec) == CodecHEVC && len(spec.AudioTracks) > 0
+	return resolveCodec(spec.VideoCodec) == CodecHEVC && (spec.NoAudio || len(spec.AudioTracks) > 0)
 }
 
 // audioMaps returns the -map flags for the audio streams: every selectable
 // source track on the multi-audio path (one output stream each, in track order),
-// else just the first (0:a:0).
+// else just the first (0:a:0), and nothing for a source known to have no audio:
+// ffmpeg exits on a map that matches no stream (ARGY-345).
 func audioMaps(spec Spec) []string {
+	if spec.NoAudio {
+		return nil
+	}
 	if !multiAudio(spec) {
 		if spec.Quality.IsLevel() {
 			// A level sends titles that used to be copied down the encode path,
@@ -556,6 +563,19 @@ func audioMaps(spec Spec) []string {
 		out = append(out, "-map", fmt.Sprintf("0:a:%d", t.Index))
 	}
 	return out
+}
+
+// groupedVSM is the var_stream_map for nVideo variants that carry no muxed
+// audio: bound to the shared audio group, or alone when the source is silent.
+func groupedVSM(nVideo int, spec Spec) string {
+	if !spec.NoAudio {
+		return audioGroupVSM(nVideo, spec.AudioTracks)
+	}
+	variants := make([]string, nVideo)
+	for i := range variants {
+		variants[i] = fmt.Sprintf("v:%d", i)
+	}
+	return strings.Join(variants, " ")
 }
 
 // audioGroupVSM builds a var_stream_map binding nVideo video renditions to a
