@@ -6,11 +6,15 @@ import { api, describeLoadError, getToken } from '@/api/client'
 import { CLIENT_HEADER, CLIENT_ID } from '@/lib/clientId'
 import { posterStyle } from '@/lib/poster'
 import { WriteGate } from '@/lib/writeGate'
+import { PlaceCheck } from '@/lib/placeCheck'
 import { formatClock, formatTitle, episodeHeader, episodeName } from '@/lib/format'
 import {
+  getContinue,
   getNextEpisode,
+  getOnDeck,
   getPlaybackInfo,
   getPreferences,
+  getProgress,
   readSavedProgress,
   listSubtitles,
   measuredBandwidth,
@@ -233,11 +237,18 @@ let pausedSince: number | null = null
 const UP_NEXT_COUNTDOWN_SECONDS = 15
 const autoAdvance = ref(true)
 const nextEpisode = ref<OnDeckItem | null>(null)
+// Where the viewer's place stood when this page loaded, so a later Play can tell
+// that another device has moved it (ARGY-296). Only the snapshot is taken here;
+// the check and its prompt arrive with ARGY-297.
+const placeCheck = new PlaceCheck({ getProgress, getContinue, getOnDeck })
 // A failed lookup is not "last episode" (ARGY-264): it is retried when a transcode
 // restart succeeds, when the playhead enters the credits window, and at `ended`.
 const nextLookup = new NextEpisodeLookup<OnDeckItem>({
   fetch: () => getNextEpisode(itemId),
-  onResolved: (n) => (nextEpisode.value = n),
+  onResolved: (n) => {
+    nextEpisode.value = n
+    if (n) void placeCheck.snapshotSeries(n.seriesId)
+  },
   onFailure: (err) => console.warn('next-episode lookup failed', err),
 })
 const upNextOpen = ref(false)
@@ -845,6 +856,7 @@ function bindVideo(el: HTMLVideoElement): void {
   el.addEventListener('play', () => {
     playing.value = true
     pausedSince = null
+    writeGate.finishedHere = false
     // NB: recovery is re-armed by forward progress in `timeupdate`, not here.
     // `play` fires when playback is *requested*, which a restart always does, so
     // clearing the flag here re-armed the guard before a frame decoded (ARGY-220).
@@ -875,7 +887,10 @@ function bindVideo(el: HTMLVideoElement): void {
       if (!isRealEnd(mediaPosition(el), duration.value)) return
       upNextHeld.value = false
     }
-    if (writeGate.mayMarkWatched()) void setWatched(itemId, true).catch(() => {})
+    if (writeGate.mayMarkWatched()) {
+      writeGate.finishedHere = true
+      void setWatched(itemId, true).catch(() => {})
+    }
     // Roll into the next episode unless the viewer opted out (pref off or card
     // dismissed). Otherwise we leave the player on the finished episode.
     //
