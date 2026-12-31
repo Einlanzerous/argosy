@@ -5,6 +5,7 @@ import Hls from 'hls.js'
 import { api, describeLoadError, getToken } from '@/api/client'
 import { CLIENT_HEADER, CLIENT_ID } from '@/lib/clientId'
 import { posterStyle } from '@/lib/poster'
+import { PauseIntent } from '@/lib/pauseIntent'
 import { WriteGate } from '@/lib/writeGate'
 import { PlaceCheck } from '@/lib/placeCheck'
 import { formatClock, formatTitle, episodeHeader, episodeName } from '@/lib/format'
@@ -362,6 +363,7 @@ let nativeMode: 'direct' | 'transcode' = 'direct'
 const baseOffset = ref(0)
 // Decides when a progress write must degrade to a keepalive (ARGY-295).
 const writeGate = new WriteGate()
+const pauseIntent = new PauseIntent()
 let directAttached = false
 let hls: Hls | null = null
 // Set once a fragment has actually completed, which is what makes
@@ -527,6 +529,7 @@ async function playFrom(offset: number): Promise<void> {
   // cap exists to stop one broken stream looping, not to hold a spent count
   // against whatever the viewer plays next in the same mounted player.
   resetRecovery(offset)
+  pauseIntent.start()
   if (mode === 'direct') {
     attachDirect(el)
     baseOffset.value = 0
@@ -544,7 +547,8 @@ function attachDirect(el: HTMLVideoElement): void {
 }
 
 // startTranscodeAt (re)starts a server-side transcode encoding from offset, then
-// feeds the playlist to hls.js (per-device token on every request) and plays.
+// feeds the playlist to hls.js (per-device token on every request) and plays,
+// unless the viewer had paused.
 // The HLS timeline's 0 corresponds to baseOffset in the media.
 async function startTranscodeAt(el: HTMLVideoElement, offset: number): Promise<void> {
   await gate.run(offset, {
@@ -727,7 +731,7 @@ function attachTranscode(
     })
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       refreshAudioTracks()
-      void el.play().catch(() => {})
+      if (pauseIntent.shouldPlay) void el.play().catch(() => {})
     })
     // Renditions can be (re)declared after the initial manifest, and hls.js may
     // switch on its own; keep the list + active marker in sync either way.
@@ -777,7 +781,7 @@ function attachTranscode(
     // Native-HLS browsers (iOS Safari) can't set an Authorization header on a
     // bare <video> src; token-in-URL support is a follow-up.
     el.src = sess.playlistUrl
-    void el.play().catch(() => {})
+    if (pauseIntent.shouldPlay) void el.play().catch(() => {})
     reapplySubtitle()
     return false
   }
@@ -856,6 +860,7 @@ function bindVideo(el: HTMLVideoElement): void {
   el.addEventListener('play', () => {
     playing.value = true
     pausedSince = null
+    pauseIntent.notePlay()
     writeGate.finishedHere = false
     // NB: recovery is re-armed by forward progress in `timeupdate`, not here.
     // `play` fires when playback is *requested*, which a restart always does, so
@@ -865,6 +870,7 @@ function bindVideo(el: HTMLVideoElement): void {
   el.addEventListener('pause', () => {
     playing.value = false
     pausedSince = Date.now()
+    pauseIntent.notePause(el.ended)
     // Paused → keep the controls up so they're there when you come back.
     controlsVisible.value = true
     if (hideTimer) clearTimeout(hideTimer)
@@ -1068,8 +1074,14 @@ function togglePlay(): void {
   poke()
   const el = video.value
   if (!el) return
-  if (el.paused) void el.play().catch(() => {})
-  else el.pause()
+  if (pauseIntent.press(playing.value) === 'play') {
+    // Mid-restart the element has no source yet, so its events may not say so.
+    if (gate.inFlight) playing.value = true
+    void el.play().catch(() => {})
+  } else {
+    playing.value = false
+    el.pause()
+  }
 }
 
 // timeFromPointer maps a horizontal pointer position to an absolute media time,
@@ -1149,6 +1161,8 @@ async function seekTo(t: number): Promise<void> {
     // retry budget — a spent count from an earlier position should not make the
     // next seek fail on its first error.
     resetRecovery(t)
+    // A paused element may not tick, and the next skip counts from here.
+    position.value = t
     await startTranscodeAt(el, t)
   }
 }
@@ -1208,7 +1222,7 @@ async function switchBurnIn(trackId: string | null): Promise<void> {
       directAttached = false
       attachDirect(el)
       el.currentTime = resumeAt
-      void el.play().catch(() => {})
+      if (pauseIntent.shouldPlay) void el.play().catch(() => {})
       // The transcode path reapplies the active caption at the end of
       // startTranscodeAt; this branch has to do it too, or switching straight
       // from a burned-in track to a text one leaves the row ticked with the cue
