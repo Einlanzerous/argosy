@@ -3,6 +3,8 @@
 package testdb
 
 import (
+	"context"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -28,4 +30,32 @@ func DSN(t testing.TB) string {
 		t.Fatalf("testdb: refusing to run against database %q — ARGOSY_TEST_DATABASE_URL must name a *_test database", cfg.Database)
 	}
 	return dsn
+}
+
+// SchemaDSN is DSN narrowed to a schema of its own, created if needed. Packages
+// run in parallel against one database, so a package whose tests turn on an
+// instance-wide fact, such as which account owns the server, needs tables that
+// no other package writes to (ARGY-324). Give each package one fixed name: the
+// schema is kept between runs, like the shared one.
+func SchemaDSN(t testing.TB, schema string) string {
+	t.Helper()
+	dsn := DSN(t)
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("testdb: connect: %v", err)
+	}
+	defer func() { _ = conn.Close(ctx) }()
+	if _, err := conn.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS `+pgx.Identifier{schema}.Sanitize()); err != nil {
+		t.Fatalf("testdb: create schema %s: %v", schema, err)
+	}
+	u, err := url.Parse(dsn)
+	if err != nil || u.Scheme == "" {
+		// The other form a DSN can take: "host=... dbname=...".
+		return dsn + " search_path=" + schema
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	return u.String()
 }

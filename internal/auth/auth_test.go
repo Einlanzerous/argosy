@@ -16,7 +16,9 @@ import (
 
 func testStore(t *testing.T) (*Store, context.Context) {
 	t.Helper()
-	dsn := testdb.DSN(t)
+	// Its own schema: these tests assert on who owns the instance, and in the
+	// shared one another package's account can hold that and then be deleted.
+	dsn := testdb.SchemaDSN(t, "auth_pkg")
 	ctx := context.Background()
 	if err := db.Migrate(ctx, dsn); err != nil {
 		t.Fatalf("migrate: %v", err)
