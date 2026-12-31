@@ -24,6 +24,11 @@ export class WriteGate {
   lastAcceptedPosition: number | null = null
   lastAcceptedAt: string | null = null
 
+  // True when this player marked the item watched at the end of the file. The
+  // place check needs it: that write's updatedAt never comes back to us, so it
+  // would read as another device's (ARGY-296). Playing again clears it.
+  finishedHere = false
+
   // seed records the place the server held when the page loaded.
   seed(state: StoredPlace | null | undefined): void {
     if (!state) return
