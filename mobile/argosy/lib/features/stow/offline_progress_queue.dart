@@ -123,8 +123,17 @@ class OfflineProgressQueue {
     return f;
   }
 
+  Future<void>? _loading;
+
+  /// Everyone who arrives before the file has been read waits for the same
+  /// read. A second read used to finish after the first caller had recorded its
+  /// position, and put the file's older contents back over it (ARGY-353).
   Future<void> _load() async {
     if (_pending != null) return;
+    await (_loading ??= _read().whenComplete(() => _loading = null));
+  }
+
+  Future<void> _read() async {
     final file = await _ensureFile();
     if (!await file.exists()) {
       _pending = {};

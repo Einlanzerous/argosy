@@ -10,6 +10,8 @@ import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
 
+import 'support/tracked_queues.dart';
+
 /// ARGY-313: a rebuffer is reported once, tagged with its cause; the start-up
 /// buffer and the buffer behind a source swap are not stalls; a flapping link
 /// cannot spam the server.
@@ -243,8 +245,8 @@ void main() {
 
     BetterPlayerEvent ev(BetterPlayerEventType type) => BetterPlayerEvent(type);
 
-    Future<void> realMs(int ms) =>
-        Future<void>.delayed(Duration(milliseconds: ms));
+    late DateTime clock;
+    void tick(int ms) => clock = clock.add(Duration(milliseconds: ms));
 
     void playing() {
       c.debugVideoValue = VideoPlayerValue(
@@ -257,6 +259,7 @@ void main() {
 
     setUp(() {
       sent = [];
+      clock = DateTime.utc(2026, 11, 17, 12);
       c = PlaybackController(
         libraryApi: LibraryApi(ApiClient()),
         transcodeApi: TranscodeApi(ApiClient()),
@@ -276,6 +279,7 @@ void main() {
       c.baseOffset = 500;
       c.debugSessionId = 's500';
       c.debugStallSink = sent.add;
+      c.debugNow = () => clock;
       addTearDown(() {
         c.debugSessionId = null;
         c.debugStallSink = null;
@@ -288,7 +292,7 @@ void main() {
       () async {
         playing();
         c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-        await realMs(300);
+        tick(300);
         c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
 
         expect(sent, hasLength(1));
@@ -296,7 +300,7 @@ void main() {
         expect(e.kind, PlaybackEventKindEnum.stall);
         expect(e.cause, PlaybackEventCauseEnum.play);
         expect(e.positionSeconds, closeTo(600, 0.001)); // 500 + 100
-        expect(e.durationMs, greaterThanOrEqualTo(250));
+        expect(e.durationMs, 300);
         expect(e.sessionId, 's500');
         expect(e.ended, isTrue);
       },
@@ -304,7 +308,7 @@ void main() {
 
     test('buffering before any real playback is not reported', () async {
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
       expect(sent, isEmpty);
     });
@@ -313,7 +317,7 @@ void main() {
       playing();
       c.starting = true;
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
       expect(sent, isEmpty);
     });
@@ -322,7 +326,7 @@ void main() {
       playing();
       c.debugStalls.noteSeek();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
       expect(sent.single.cause, PlaybackEventCauseEnum.seek);
     });
@@ -330,7 +334,7 @@ void main() {
     test('leaving mid-stall sends ended: false on teardown', () async {
       playing();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.debugSessionId = null;
       c.didChangeAppLifecycleState(AppLifecycleState.detached);
       expect(sent, hasLength(1));
@@ -340,9 +344,9 @@ void main() {
     test('a stall the stream dies in is reported once, as recovered', () async {
       playing();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.exception));
-      await realMs(100); // the deferred restart runs and disarms the tracker
+      await pumpEventQueue(); // the deferred restart runs and disarms the tracker
 
       expect(sent, hasLength(1));
       expect(sent.single.recovered, isTrue);
@@ -354,16 +358,16 @@ void main() {
     test('an error while playing, with no stall open, reports nothing', () async {
       playing();
       c.handlePlayerEvent(ev(BetterPlayerEventType.exception));
-      await realMs(100);
+      await pumpEventQueue();
       expect(sent, isEmpty);
     });
 
     test('a seek restart drops the open stall', () async {
       playing();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       unawaited(c.seekTo(1000)); // beyond the encoded window: a restart
-      await realMs(100);
+      await pumpEventQueue();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
       expect(sent, isEmpty);
     });
@@ -372,9 +376,9 @@ void main() {
       c.debugStallSink = null; // real client, nothing listening on localhost
       playing();
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
-      await realMs(200);
+      await pumpEventQueue();
       expect(c.fatalError, isFalse);
     }, skip: Platform.isWindows);
   });
@@ -382,12 +386,12 @@ void main() {
   group('PlaybackController stall events carry time, id and network '
       '(ARGY-331)', () {
     late Directory dir;
-    late PlaybackEventQueue queue;
+    late TrackedEventQueue queue;
     final connections = <PlaybackEventNetworkEnum>[];
 
     BetterPlayerEvent ev(BetterPlayerEventType type) => BetterPlayerEvent(type);
-    Future<void> realMs(int ms) =>
-        Future<void>.delayed(Duration(milliseconds: ms));
+    late DateTime clock;
+    void tick(int ms) => clock = clock.add(Duration(milliseconds: ms));
 
     PlaybackController make({
       bool transcode = true,
@@ -412,6 +416,7 @@ void main() {
         eventQueue: q,
         networkReader: () async => connections.removeAt(0),
       );
+      c.debugNow = () => clock;
       c.debugVideoValue = VideoPlayerValue(
         duration: const Duration(seconds: 309),
         position: const Duration(seconds: 100),
@@ -423,8 +428,9 @@ void main() {
     }
 
     setUp(() {
+      clock = DateTime.utc(2026, 11, 17, 12);
       dir = Directory.systemTemp.createTempSync('argy331c');
-      queue = PlaybackEventQueue(
+      queue = TrackedEventQueue(
         file: File('${dir.path}/q.json'),
         minGap: Duration.zero,
         sendTimeout: const Duration(milliseconds: 200),
@@ -433,35 +439,35 @@ void main() {
         ..clear()
         ..add(PlaybackEventNetworkEnum.cellular);
     });
-    tearDown(() => dir.deleteSync(recursive: true));
+    tearDown(() async {
+      await queue.idle(); // disposing the player may have used it again
+      dir.deleteSync(recursive: true);
+    });
 
     test('the event says when it began, which connection, and has its own id',
         () async {
       final sent = <PlaybackEvent>[];
       final c = make()..debugStallSink = sent.add;
-      final before = DateTime.now().toUtc();
+      final began = clock;
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      await pumpEventQueue(); // the connection type is read
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
 
       final e = sent.single;
       expect(e.network, PlaybackEventNetworkEnum.cellular);
       expect(e.eventId, hasLength(32));
-      expect(e.occurredAt, isNotNull);
       // The start of the stall, not the moment it was reported.
-      expect(
-        e.occurredAt!.isBefore(before.add(const Duration(milliseconds: 150))),
-        isTrue,
-      );
-      expect(e.occurredAt!.isBefore(DateTime.now().toUtc()), isTrue);
+      expect(e.occurredAt, began);
     });
 
     test('a stall reported on a dead link is queued, not lost', () async {
       final c = make(q: queue);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      await pumpEventQueue(); // the connection type is read
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingEnd));
-      await realMs(600); // enqueue, then one failed send against the dead link
+      await queue.idle(); // enqueue, then one failed send against the dead link
 
       final held = await queue.debugEntries();
       expect(held, hasLength(1));
@@ -477,7 +483,7 @@ void main() {
       final sent = <PlaybackEvent>[];
       final c = make(transcode: false)..debugStallSink = sent.add;
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.handlePlayerEvent(ev(BetterPlayerEventType.exception));
 
       expect(c.fatalError, isTrue);
@@ -490,7 +496,7 @@ void main() {
       final sent = <PlaybackEvent>[];
       final c = make(disposeAtEnd: false)..debugStallSink = sent.add;
       c.handlePlayerEvent(ev(BetterPlayerEventType.bufferingStart));
-      await realMs(300);
+      tick(300);
       c.dispose();
 
       expect(sent, hasLength(1));

@@ -1,10 +1,11 @@
 import 'dart:io';
 
 import 'package:argosy/features/player/playback_controller.dart';
-import 'package:argosy/features/stow/offline_progress_queue.dart';
 import 'package:argosy_api/api.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/tracked_queues.dart';
 
 /// A paused player's position is whatever it was when it paused, and another
 /// device may have saved a newer one since. The paused heartbeat exists only to
@@ -33,28 +34,18 @@ class _Library extends LibraryApi {
   }
 }
 
-/// Lets the fire-and-forget report, its failure handler and the queue's file
-/// write finish.
-Future<void> settle() async {
-  for (var i = 0; i < 10; i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory dir;
-  late OfflineProgressQueue queue;
+  late TrackedProgressQueue queue;
   late _Library library;
   late PlaybackController c;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('argosy-keepalive-test');
-    addTearDown(() async {
-      if (await dir.exists()) await dir.delete(recursive: true);
-    });
-    queue = OfflineProgressQueue(file: File('${dir.path}/queue.json'));
+    addTearDown(() => dir.delete(recursive: true));
+    queue = TrackedProgressQueue(file: File('${dir.path}/queue.json'));
     library = _Library();
     c = PlaybackController(
       libraryApi: library,
@@ -87,13 +78,13 @@ void main() {
       library.failure = null;
       c.debugSessionId = null; // no stopTranscode to a server that isn't there
       c.dispose();
-      await settle();
+      await queue.idle();
     });
   });
 
   test('the paused heartbeat sends keepalive: true', () async {
     c.debugHeartbeatTick(DateTime.now());
-    await settle();
+    await queue.idle();
 
     expect(library.reports, hasLength(1));
     expect(library.reports.single.keepalive, isTrue);
@@ -104,7 +95,7 @@ void main() {
     library.failure = const SocketException('Network is unreachable');
 
     c.debugHeartbeatTick(DateTime.now());
-    await settle();
+    await queue.idle();
 
     expect(library.reports, hasLength(1));
     expect(library.reports.single.keepalive, isTrue);
@@ -116,7 +107,7 @@ void main() {
     library.failure = const SocketException('Network is unreachable');
 
     c.debugFlush();
-    await settle();
+    await queue.idle();
 
     expect(library.reports, hasLength(1));
     expect(library.reports.single.keepalive, isNull);
