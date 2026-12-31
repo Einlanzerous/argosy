@@ -94,6 +94,10 @@ type Spec struct {
 	// builders emit multi-rendition HLS (ARGY-126); 0–1 keeps the single-audio
 	// output unchanged.
 	AudioTracks []AudioTrack
+	// NoAudio says the source is known to have no audio stream, so nothing may
+	// map one (ARGY-345). Empty AudioTracks alone does not say that: it is also
+	// what a source that was never probed looks like.
+	NoAudio bool
 	// BurnInSubtitle is the absolute source stream index of an image subtitle
 	// (PGS/VOBSUB) to draw into the video (ARGY-59). Zero means none: stream 0
 	// is the video, so it can never name a subtitle. A set value forces the
@@ -131,6 +135,7 @@ type StartRequest struct {
 	VideoCodec     string       // output/copied video codec (CodecH264/CodecHEVC)
 	TranscodeAudio bool         // remux: re-encode audio to AAC instead of copying
 	AudioTracks    []AudioTrack // source audio streams; 2+ → multi-rendition HLS
+	NoAudio        bool         // the source is known to have no audio stream
 	BurnInSubtitle int          // source stream index of an image subtitle to burn in; 0 = none
 	// MinRungHeight/MaxRungHeight shape the ladder (ARGY-179; 0 = no hint). The
 	// session key takes the *effective* rung set they resolve to, not the raw
@@ -459,6 +464,7 @@ func (m *Manager) Start(req StartRequest) (Session, error) {
 		SessionID: id, Source: req.Source, OutputDir: outputDir,
 		StartAt: req.StartAt, Encoder: req.Encoder, SourceHeight: req.SourceHeight, Method: method,
 		VideoCodec: req.VideoCodec, TranscodeAudio: req.TranscodeAudio, AudioTracks: req.AudioTracks,
+		NoAudio:        req.NoAudio,
 		BurnInSubtitle: req.BurnInSubtitle,
 		MinRungHeight:  req.MinRungHeight, MaxRungHeight: req.MaxRungHeight,
 		Quality: req.Quality,
