@@ -918,7 +918,7 @@ func (s *Scanner) prune(ctx context.Context, libraryID string, seen []string) (i
 			return 0, err
 		}
 		s.logger.Warn("carry failed repeatedly, pruning", "library", libraryID, "item", id, "path", filePath,
-				"note", "hold ran out: the carry kept failing, or its replacement never finished copying")
+			"note", "hold ran out: the carry kept failing, or its replacement never finished copying")
 	}
 	expired.Close()
 	if err := expired.Err(); err != nil {
