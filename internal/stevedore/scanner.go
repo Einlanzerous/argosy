@@ -765,6 +765,11 @@ func (s *Scanner) adopt(ctx context.Context, a adoption) error {
 			if err := mergeItemState(ctx, tx, a.vanished.id, a.seen.id); err != nil {
 				return err
 			}
+			// Its state has moved; prune must now take it, even though it was held
+			// while the replacement finished copying (ARGY-354).
+			if _, err := tx.Exec(ctx, `UPDATE media_items SET carry_held_since = NULL WHERE id = $1`, a.vanished.id); err != nil {
+				return err
+			}
 			if s.identityHook != nil {
 				return s.identityHook(a.vanished.id)
 			}

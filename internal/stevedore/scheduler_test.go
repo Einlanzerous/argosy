@@ -112,7 +112,7 @@ func schedulerWithFreshFile(t *testing.T, interval time.Duration) (*Scheduler, *
 	}
 	s := NewScheduler(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), "", nil, interval)
 	s.retryDelay = 50 * time.Millisecond
-	s.scannerHook = func(sc *Scanner) { sc.settleAge, sc.settleGap = 400*time.Millisecond, 0 }
+	s.scannerHook = func(sc *Scanner) { sc.settleAge, sc.settleGap = 60*time.Millisecond, 0 }
 	return s, pool, libID
 }
 
@@ -152,7 +152,7 @@ func TestSchedulerOnDemandOnlyDoesNotRetry(t *testing.T) {
 	t.Cleanup(func() { cancel(); <-done })
 
 	s.Trigger()
-	time.Sleep(1500 * time.Millisecond) // well past the window and many retry delays
+	time.Sleep(time.Second) // well past the window and several retry delays
 	if n := itemCount(t, pool, lib); n != 0 {
 		t.Fatalf("media_items = %d, want 0: no sweep should run by itself at interval 0", n)
 	}

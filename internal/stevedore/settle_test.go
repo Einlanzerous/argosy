@@ -3,6 +3,7 @@ package stevedore
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"testing"
@@ -272,5 +273,72 @@ func TestVanishedRowWithADeferredIndexedReplacementIsKept(t *testing.T) {
 	}
 	if pos, watched, ok := f.playState(survivor); !ok || pos != 600 || !watched {
 		t.Errorf("play_state = (%v, %v, present %v), want it kept", pos, watched, ok)
+	}
+}
+
+// The seen row is the OLDER one: adoption merges the vanished row's state into
+// it and leaves the vanished row to prune, so the hold it got while the file
+// copied must not shield it.
+func TestAdoptionIntoTheOlderRowClearsTheSettleHold(t *testing.T) {
+	f := settleFixture(t)
+	web := "Show/Season 1/Show S01E02 WEB.mkv"
+	hdtv := "Show/Season 1/Show S01E02 HDTV.mkv"
+	f.scanSrc(&copySource{files: map[string]fileState{web: {data: blob(2, 2*mib), mtime: longAgo}}})
+	webID := f.mustID(web)
+	f.scanSrc(&copySource{files: map[string]fileState{
+		web:  {data: blob(2, 2*mib), mtime: longAgo},
+		hdtv: {data: blob(1, 2*mib), mtime: longAgo},
+	}})
+	hdtvID := f.mustID(hdtv)
+	f.watch(hdtvID, 600, true)
+
+	src := &copySource{files: map[string]fileState{web: {data: blob(2, 3*mib), mtime: justNow()}}}
+	if res := f.scanSrc(src); res.Removed != 0 || f.idOf(hdtv) != hdtvID {
+		t.Fatalf("mid-copy result = %+v; want the vanished row kept", res)
+	}
+	if n := f.count(`SELECT count(*) FROM media_items WHERE id = $1 AND carry_held_since IS NOT NULL`, hdtvID); n != 1 {
+		t.Fatal("the vanished row was not held while its replacement copied")
+	}
+
+	src.files[web] = fileState{data: blob(2, 3*mib), mtime: longAgo}
+	f.scanSrc(src)
+	if f.idOf(hdtv) != "" {
+		t.Error("the vanished row survived the sweep that adopted it")
+	}
+	if f.idOf(web) != webID {
+		t.Errorf("the older seen row %q was not the survivor", webID)
+	}
+	if pos, watched, ok := f.playState(webID); !ok || pos != 600 || !watched {
+		t.Errorf("play_state = (%v, %v, present %v), want the merged watched state", pos, watched, ok)
+	}
+	if n := f.count(`SELECT count(*) FROM media_items WHERE library_id = $1 AND carry_held_since IS NOT NULL`, f.lib); n != 0 {
+		t.Errorf("%d rows still held", n)
+	}
+}
+
+// A failed adoption into the older row still ends up held, after the rollback.
+func TestFailedAdoptionIntoTheOlderRowIsHeld(t *testing.T) {
+	f := settleFixture(t)
+	older := "Show/Season 1/Show S01E15 HDTV.mkv"
+	younger := "Show/Season 1/Show S01E15 WEB.mkv"
+	f.scanSrc(&copySource{files: map[string]fileState{older: {data: blob(54, 2*mib), mtime: longAgo}}})
+	f.scanSrc(&copySource{files: map[string]fileState{
+		older:   {data: blob(54, 2*mib), mtime: longAgo},
+		younger: {data: blob(55, 2*mib), mtime: longAgo},
+	}})
+	youngerID := f.mustID(younger)
+	f.watch(youngerID, 5, false)
+
+	f.sc.identityHook = func(string) error { return errors.New("injected adoption failure") }
+	// The younger row is the vanished one; the older file is the replacement.
+	res := f.scanSrc(&copySource{files: map[string]fileState{older: {data: blob(54, 2*mib), mtime: longAgo}}})
+	if res.Errors != 1 {
+		t.Fatalf("result = %+v, want the failed adoption counted", res)
+	}
+	if n := f.count(`SELECT count(*) FROM media_items WHERE id = $1 AND carry_held_since IS NOT NULL`, youngerID); n != 1 {
+		t.Error("the vanished row is not held after its adoption failed")
+	}
+	if _, _, ok := f.playState(youngerID); !ok {
+		t.Error("the rolled-back merge lost the vanished row's play_state")
 	}
 }

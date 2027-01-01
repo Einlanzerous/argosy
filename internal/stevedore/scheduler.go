@@ -115,9 +115,12 @@ const (
 	// instead of waiting out a full interval.
 	settleRetryDelay = 45 * time.Second
 	// maxSettleRetries bounds the follow-ups after one regular sweep. Every sweep
-	// walks and probes the whole library (nothing skips unchanged files yet), so a
-	// file that never stops changing must not turn into a sweep every 45 seconds.
-	maxSettleRetries = 10
+	// walks and probes the whole library (nothing skips unchanged files yet), which
+	// takes about 50 s on the spinning disk when idle and 2 min 20 s was seen in
+	// production during an import. While downloads arrive almost every sweep
+	// defers something, so many follow-ups would mean scanning nearly non-stop.
+	// Three cover a copy of several minutes; the regular sweep catches the rest.
+	maxSettleRetries = 3
 )
 
 // Run drives the scheduler until ctx is cancelled. When a periodic interval is
