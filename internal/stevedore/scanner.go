@@ -277,7 +277,8 @@ const (
 // entries is every walked file, including those in deferred (ARGY-354: still
 // being copied). A deferred file takes part in pairing, so a replacement caught
 // mid-copy is recognised and its vanished row kept, but it is never hashed and
-// never carried or adopted: its carry is postponed until it settles.
+// never carried or adopted: the vanished row it pairs with is kept, and the carry
+// or adoption happens once the file settles.
 //
 // A vanished row is first matched against files with no row yet (a carry), then
 // against rows already indexed (an adoption: both files sat on disk for a while).
@@ -423,8 +424,7 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 	for _, pass := range seenPasses {
 		var free []indexedFile
 		for _, r := range seenRows {
-			// A row whose file is mid-copy describes the old file, not the new one.
-			if !claimedRow[r.id] && !deferred[r.filePath] {
+			if !claimedRow[r.id] {
 				free = append(free, r)
 			}
 		}
@@ -435,7 +435,17 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 		}
 	}
 
-	// Carries onto a file that is still copying wait for it to settle.
+	// Adoptions and carries onto a file that is still copying wait for it to
+	// settle; the vanished row is kept meanwhile.
+	adoptable := plan.adoptions[:0]
+	for _, a := range plan.adoptions {
+		if deferred[a.seen.filePath] {
+			plan.awaitingSettle = append(plan.awaitingSettle, a.vanished.id)
+			continue
+		}
+		adoptable = append(adoptable, a)
+	}
+	plan.adoptions = adoptable
 	for path, c := range plan.carries {
 		if deferred[path] {
 			plan.awaitingSettle = append(plan.awaitingSettle, c.from.id)
@@ -907,7 +917,8 @@ func (s *Scanner) prune(ctx context.Context, libraryID string, seen []string) (i
 			expired.Close()
 			return 0, err
 		}
-		s.logger.Warn("carry failed repeatedly, pruning", "library", libraryID, "item", id, "path", filePath)
+		s.logger.Warn("carry failed repeatedly, pruning", "library", libraryID, "item", id, "path", filePath,
+				"note", "hold ran out: the carry kept failing, or its replacement never finished copying")
 	}
 	expired.Close()
 	if err := expired.Err(); err != nil {

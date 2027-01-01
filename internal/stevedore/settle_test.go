@@ -242,3 +242,35 @@ func TestVanishedRowIsNotKeptForeverByAStuckCopy(t *testing.T) {
 		t.Fatalf("result = %+v; want the row pruned once its hold ran out", res)
 	}
 }
+
+// Both files were indexed, then the older one vanished and the other was
+// rewritten mid-copy: the vanished row must wait for the adoption, not be pruned.
+func TestVanishedRowWithADeferredIndexedReplacementIsKept(t *testing.T) {
+	f := settleFixture(t)
+	hdtv := "Show/Season 1/Show S01E02 HDTV.mkv"
+	web := "Show/Season 1/Show S01E02 WEB.mkv"
+	f.scanSrc(&copySource{files: map[string]fileState{
+		hdtv: {data: blob(1, 2*mib), mtime: longAgo},
+		web:  {data: blob(2, 2*mib), mtime: longAgo},
+	}})
+	id := f.mustID(hdtv)
+	f.watch(id, 600, true)
+
+	src := &copySource{files: map[string]fileState{web: {data: blob(2, 3*mib), mtime: justNow()}}}
+	if res := f.scanSrc(src); res.Removed != 0 || f.idOf(hdtv) != id {
+		t.Fatalf("mid-copy result = %+v, old row %q; want it kept", res, f.idOf(hdtv))
+	}
+
+	src.files[web] = fileState{data: blob(2, 3*mib), mtime: longAgo}
+	f.scanSrc(src)
+	survivor := f.idOf(web)
+	if survivor == "" {
+		t.Fatal("no row for the settled file")
+	}
+	if n := f.count(`SELECT count(*) FROM media_items WHERE library_id = $1`, f.lib); n != 1 {
+		t.Fatalf("media_items = %d, want the pair merged into 1", n)
+	}
+	if pos, watched, ok := f.playState(survivor); !ok || pos != 600 || !watched {
+		t.Errorf("play_state = (%v, %v, present %v), want it kept", pos, watched, ok)
+	}
+}
