@@ -28,3 +28,10 @@ type Source interface {
 	// Open opens a file for reading.
 	Open(ctx context.Context, rel string) (io.ReadCloser, error)
 }
+
+// Stater is implemented by a Source that can look at one file again without
+// walking the tree. The scanner uses it for a second look at files that might
+// still be copying in; a Source without it is judged on modification time alone.
+type Stater interface {
+	Stat(ctx context.Context, rel string) (Entry, error)
+}

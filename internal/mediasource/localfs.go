@@ -47,3 +47,13 @@ func (l *LocalFS) LocalPath(rel string) (string, bool) {
 func (l *LocalFS) Open(_ context.Context, rel string) (io.ReadCloser, error) {
 	return os.Open(filepath.Join(l.root, filepath.FromSlash(rel)))
 }
+
+// Stat re-reads one file's size and modification time, so a caller can look at a
+// file a second time without walking the whole tree again.
+func (l *LocalFS) Stat(_ context.Context, rel string) (Entry, error) {
+	info, err := os.Stat(filepath.Join(l.root, filepath.FromSlash(rel)))
+	if err != nil {
+		return Entry{}, err
+	}
+	return Entry{Path: rel, Size: info.Size(), ModTime: info.ModTime()}, nil
+}
