@@ -68,6 +68,14 @@ type Scheduler struct {
 	interval   time.Duration     // 0 disables the periodic sweep (on-demand still works)
 
 	trigger chan struct{}
+	// scannerHook, when set, adjusts each sweep's Scanner. Tests use it to turn
+	// the settle check off for files they write and scan at once.
+	scannerHook func(*Scanner)
+	// deferred is how many files the last sweep left for a later one because they
+	// looked like they were still being copied in (ARGY-354).
+	deferred int
+	// retryDelay is settleRetryDelay unless a test shortens it.
+	retryDelay time.Duration
 	// statser is provider when it tracks request stats, else nil. Resolved once
 	// here rather than per-Snapshot so the type assertion isn't on the read path.
 	statser metadata.RequestStatser
@@ -87,6 +95,7 @@ func NewScheduler(pool *pgxpool.Pool, logger *slog.Logger, artworkDir string, pr
 		provider:   provider,
 		interval:   interval,
 		trigger:    make(chan struct{}, 1),
+		retryDelay: settleRetryDelay,
 	}
 	// A nil interface fails this assertion on its own, so no nil guard is
 	// needed. (One wouldn't help anyway: an interface holding a typed nil is
@@ -99,6 +108,21 @@ func NewScheduler(pool *pgxpool.Pool, logger *slog.Logger, artworkDir string, pr
 	return s
 }
 
+const (
+	// settleRetryDelay is how soon to sweep again when the last one deferred a
+	// file. A file is deferred for at most settleAge after its last write, so a
+	// copy that has just finished is catalogued within about this plus that,
+	// instead of waiting out a full interval.
+	settleRetryDelay = 45 * time.Second
+	// maxSettleRetries bounds the follow-ups after one regular sweep. Every sweep
+	// walks and probes the whole library (nothing skips unchanged files yet), which
+	// takes about 50 s on the spinning disk when idle and 2 min 20 s was seen in
+	// production during an import. While downloads arrive almost every sweep
+	// defers something, so many follow-ups would mean scanning nearly non-stop.
+	// Three cover a copy of several minutes; the regular sweep catches the rest.
+	maxSettleRetries = 3
+)
+
 // Run drives the scheduler until ctx is cancelled. When a periodic interval is
 // configured it runs an initial sweep on startup, then on every tick; an
 // on-demand Trigger runs a sweep regardless of interval.
@@ -109,18 +133,46 @@ func (s *Scheduler) Run(ctx context.Context) {
 		defer t.Stop()
 		tick = t.C
 		s.logger.Info("scan scheduler started", "interval", s.interval.String())
-		s.scanOnce(ctx)
 	} else {
 		s.logger.Info("scan scheduler started", "interval", "on-demand only")
+	}
+	// retry fires a short follow-up sweep when the last one deferred files still
+	// being copied in. Only with a periodic interval: 0 means on-demand only, and
+	// that stays true.
+	var (
+		retry   <-chan time.Time
+		retries int
+	)
+	sweep := func(regular bool) {
+		s.scanOnce(ctx)
+		if regular {
+			retries = 0
+		}
+		retry = nil
+		if s.interval <= 0 {
+			return
+		}
+		s.mu.Lock()
+		deferred := s.deferred
+		s.mu.Unlock()
+		if deferred > 0 && retries < maxSettleRetries {
+			retries++
+			retry = time.After(s.retryDelay)
+		}
+	}
+	if s.interval > 0 {
+		sweep(true) // the startup sweep
 	}
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-tick: // nil channel blocks forever when periodic sweeps are disabled
-			s.scanOnce(ctx)
+			sweep(true)
 		case <-s.trigger:
-			s.scanOnce(ctx)
+			sweep(true)
+		case <-retry:
+			sweep(false)
 		}
 	}
 }
@@ -188,6 +240,10 @@ func (s *Scheduler) scanOnce(ctx context.Context) Status {
 	}
 
 	scanner := NewScanner(s.pool, s.logger, s.artworkDir)
+	if s.scannerHook != nil {
+		s.scannerHook(scanner)
+	}
+	deferred := 0
 	var matcher *Matcher
 	if s.provider != nil {
 		matcher = NewMatcher(s.pool, s.provider, s.artworkDir, s.logger)
@@ -201,6 +257,7 @@ func (s *Scheduler) scanOnce(ctx context.Context) Status {
 		ls := LibraryScan{LibraryID: l.id, Name: l.name}
 		res, err := scanner.Scan(ctx, l.id, mediasource.NewLocalFS(l.root))
 		ls.Scanned, ls.Errors = res.Scanned, res.Errors
+		deferred += res.Deferred
 		if err != nil {
 			ls.Error = err.Error()
 			s.logger.Warn("scan sweep: library failed", "library", l.name, "err", err)
@@ -221,6 +278,7 @@ func (s *Scheduler) scanOnce(ctx context.Context) Status {
 	end := time.Now()
 	s.mu.Lock()
 	s.status = Status{Running: false, StartedAt: &start, FinishedAt: &end, Libraries: results}
+	s.deferred = deferred
 	snapshot := s.status
 	snapshot.TMDB = s.tmdbStatsLocked()
 	s.mu.Unlock()

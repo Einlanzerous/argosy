@@ -47,6 +47,8 @@ func TestSchedulerScanOnce(t *testing.T) {
 
 	// interval 0 + nil provider: a pure on-demand sweep with no TMDB calls.
 	sched := NewScheduler(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), "", nil, 0)
+	// The file was written a moment ago; this test is about the sweep, not settling.
+	sched.scannerHook = func(sc *Scanner) { sc.settleAge, sc.settleGap = 0, 0 }
 	st := sched.scanOnce(ctx)
 
 	if st.Running || st.FinishedAt == nil {
@@ -77,5 +79,81 @@ func TestSchedulerScanOnce(t *testing.T) {
 	}
 	if rows != 1 {
 		t.Fatalf("media_items = %d, want 1", rows)
+	}
+}
+
+// schedulerWithFreshFile is a scheduler over a library holding one file written
+// just now, with a settle window long enough that the first sweep defers it.
+func schedulerWithFreshFile(t *testing.T, interval time.Duration) (*Scheduler, *pgxpool.Pool, string) {
+	t.Helper()
+	dsn := testdb.DSN(t)
+	ctx := context.Background()
+	if err := db.Migrate(ctx, dsn); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "Fresh Film (2020).mkv"), []byte("bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
+	var accID, libID string
+	if err := pool.QueryRow(ctx, `INSERT INTO accounts (name) VALUES ($1) RETURNING id::text`, "retry_"+suffix).Scan(&accID); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx,
+		`INSERT INTO libraries (account_id, name, kind, root_path) VALUES ($1,$2,'mixed',$3) RETURNING id::text`,
+		accID, "lib_"+suffix, dir).Scan(&libID); err != nil {
+		t.Fatal(err)
+	}
+	s := NewScheduler(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), "", nil, interval)
+	s.retryDelay = 50 * time.Millisecond
+	s.scannerHook = func(sc *Scanner) { sc.settleAge, sc.settleGap = 60*time.Millisecond, 0 }
+	return s, pool, libID
+}
+
+func itemCount(t *testing.T, pool *pgxpool.Pool, lib string) int {
+	t.Helper()
+	var n int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM media_items WHERE library_id=$1`, lib).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// With a periodic interval, a sweep that deferred a file sweeps again soon rather
+// than in a full interval (here an hour).
+func TestSchedulerSweepsAgainSoonAfterADeferral(t *testing.T) {
+	s, pool, lib := schedulerWithFreshFile(t, time.Hour)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	deadline := time.Now().Add(10 * time.Second)
+	for itemCount(t, pool, lib) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the deferred file was not catalogued by a follow-up sweep")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// Interval 0 is on-demand only, and a deferral does not change that.
+func TestSchedulerOnDemandOnlyDoesNotRetry(t *testing.T) {
+	s, pool, lib := schedulerWithFreshFile(t, 0)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	s.Trigger()
+	time.Sleep(time.Second) // well past the window and several retry delays
+	if n := itemCount(t, pool, lib); n != 0 {
+		t.Fatalf("media_items = %d, want 0: no sweep should run by itself at interval 0", n)
 	}
 }

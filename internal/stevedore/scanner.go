@@ -55,6 +55,11 @@ type Scanner struct {
 	workers    int
 	artworkDir string // where local-poster overrides are cached ("" disables copying)
 
+	// settleAge and settleGap say when a new or changed file is still being copied
+	// in and is left for a later sweep (ARGY-354); see settle. NewScanner turns
+	// them on. Tests that write a file and scan at once set both to zero.
+	settleAge, settleGap time.Duration
+
 	// identityHook, when set, runs inside a carry's or an adoption's transaction
 	// before it commits; an error rolls it back. Tests use it to make one fail.
 	identityHook func(itemID string) error
@@ -62,7 +67,8 @@ type Scanner struct {
 
 // NewScanner returns a Scanner using the real ffprobe-backed prober.
 func NewScanner(pool *pgxpool.Pool, logger *slog.Logger, artworkDir string) *Scanner {
-	return &Scanner{pool: pool, logger: logger, probe: mediatool.ProbeFile, workers: 4, artworkDir: artworkDir}
+	return &Scanner{pool: pool, logger: logger, probe: mediatool.ProbeFile, workers: 4, artworkDir: artworkDir,
+		settleAge: defaultSettleAge, settleGap: defaultSettleGap}
 }
 
 // Result summarizes a scan.
@@ -75,6 +81,10 @@ type Result struct {
 	// Carried counts vanished rows that kept their id by taking over the file
 	// that replaced them (ARGY-238), rather than being pruned.
 	Carried int
+	// Deferred counts files left for a later sweep because they looked like they
+	// were still being copied in (ARGY-354). They are not errors, and a scheduler
+	// uses a non-zero count to sweep again soon rather than in a full interval.
+	Deferred int
 }
 
 // Scan enumerates src, ingesting every media file into the library, then prunes
@@ -94,17 +104,39 @@ func (s *Scanner) Scan(ctx context.Context, libraryID string, src mediasource.So
 	}); err != nil {
 		return Result{}, err
 	}
+	// Every walked file counts as seen, deferred or not: a deferred file's row,
+	// if it has one, is neither changed nor pruned.
 	seen := make([]string, len(entries))
 	for i, e := range entries {
 		seen[i] = e.Path
 	}
 
-	// Decide which vanished rows carry onto which files before anything is
-	// written, so no row is ever inserted for a replacement.
-	plan, err := s.planIdentity(ctx, libraryID, src, entries)
+	rows, err := s.indexedFiles(ctx, libraryID)
 	if err != nil {
 		return Result{}, err
 	}
+	rowSize := make(map[string]*int64, len(rows))
+	for _, r := range rows {
+		rowSize[r.filePath] = r.fileSize
+	}
+	ready, deferred := s.settle(ctx, src, entries, rowSize)
+	deferredPaths := make(map[string]bool, len(deferred))
+	for _, e := range deferred {
+		deferredPaths[e.Path] = true
+	}
+
+	// Decide which vanished rows carry onto which files before anything is
+	// written, so no row is ever inserted for a replacement.
+	plan, err := s.planIdentity(ctx, libraryID, src, rows, entries, deferredPaths)
+	if err != nil {
+		return Result{}, err
+	}
+	// A vanished row whose replacement is still copying stays put this sweep and
+	// is carried once the file settles.
+	if err := s.holdForSettle(ctx, plan.awaitingSettle); err != nil {
+		return Result{}, err
+	}
+	s.logDeferred(libraryID, deferred, len(plan.awaitingSettle))
 	// Replacements already indexed in an earlier sweep. These run before ingest
 	// so that, when the older row survives at the newer file's path, that path's
 	// ingest refreshes the survivor.
@@ -123,6 +155,7 @@ func (s *Scanner) Scan(ctx context.Context, libraryID string, src mediasource.So
 		jobs = make(chan mediasource.Entry)
 	)
 	res.Errors = adoptErrors
+	res.Deferred = len(deferred)
 	worker := func() {
 		defer wg.Done()
 		for e := range jobs {
@@ -159,7 +192,7 @@ func (s *Scanner) Scan(ctx context.Context, libraryID string, src mediasource.So
 		wg.Add(1)
 		go worker()
 	}
-	for _, e := range entries {
+	for _, e := range ready {
 		select {
 		case <-ctx.Done():
 			close(jobs)
@@ -226,6 +259,9 @@ type adoption struct {
 type identityPlan struct {
 	carries   map[string]carryPlan // by the new file's path
 	adoptions []adoption
+	// awaitingSettle holds the ids of vanished rows matched to a file that is
+	// still being copied. Nothing is carried yet; prune must just not take them.
+	awaitingSettle []string
 }
 
 // Matching methods, as logged.
@@ -237,6 +273,12 @@ const (
 
 // planIdentity matches every vanished row to the file that replaced it, when
 // that can be told without guessing (ARGY-238).
+//
+// entries is every walked file, including those in deferred (ARGY-354: still
+// being copied). A deferred file takes part in pairing, so a replacement caught
+// mid-copy is recognised and its vanished row kept, but it is never hashed and
+// never carried or adopted: the vanished row it pairs with is kept, and the carry
+// or adoption happens once the file settles.
 //
 // A vanished row is first matched against files with no row yet (a carry), then
 // against rows already indexed (an adoption: both files sat on disk for a while).
@@ -250,7 +292,7 @@ const (
 //
 // A pair must be one to one. A key with several rows or files on either side is
 // ambiguous, carries nothing, and is left to prune exactly as before.
-func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src mediasource.Source, entries []mediasource.Entry) (identityPlan, error) {
+func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src mediasource.Source, rows []indexedFile, entries []mediasource.Entry, deferred map[string]bool) (identityPlan, error) {
 	plan := identityPlan{carries: map[string]carryPlan{}}
 	// Same guard as prune: an empty walk is a transient unmount, not a library
 	// whose every file was replaced.
@@ -258,10 +300,6 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 		return plan, nil
 	}
 
-	rows, err := s.indexedFiles(ctx, libraryID)
-	if err != nil {
-		return plan, err
-	}
 	walked := make(map[string]bool, len(entries))
 	for _, e := range entries {
 		walked[e.Path] = true
@@ -305,7 +343,7 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 	}
 	hashes := map[string]*string{}
 	for _, e := range arrived {
-		if e.Size < contentMatchMinSize || !sizes[e.Size] {
+		if deferred[e.Path] || e.Size < contentMatchMinSize || !sizes[e.Size] {
 			continue
 		}
 		if h, err := partialHash(ctx, src, e.Path); err == nil {
@@ -397,6 +435,24 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 		}
 	}
 
+	// Adoptions and carries onto a file that is still copying wait for it to
+	// settle; the vanished row is kept meanwhile.
+	adoptable := plan.adoptions[:0]
+	for _, a := range plan.adoptions {
+		if deferred[a.seen.filePath] {
+			plan.awaitingSettle = append(plan.awaitingSettle, a.vanished.id)
+			continue
+		}
+		adoptable = append(adoptable, a)
+	}
+	plan.adoptions = adoptable
+	for path, c := range plan.carries {
+		if deferred[path] {
+			plan.awaitingSettle = append(plan.awaitingSettle, c.from.id)
+			delete(plan.carries, path)
+		}
+	}
+
 	for _, v := range vanished {
 		if why, ok := ambiguous[v.id]; ok && !matched[v.id] {
 			s.logger.Warn("replacement ambiguous, not carried",
@@ -404,6 +460,23 @@ func (s *Scanner) planIdentity(ctx context.Context, libraryID string, src medias
 		}
 	}
 	return plan, nil
+}
+
+// logDeferred reports files left for a later sweep: one line per library per
+// sweep, with a few paths, so a large import does not log a line per file.
+func (s *Scanner) logDeferred(libraryID string, deferred []mediasource.Entry, awaiting int) {
+	if len(deferred) == 0 {
+		return
+	}
+	sample := make([]string, 0, 3)
+	for _, e := range deferred {
+		if len(sample) == cap(sample) {
+			break
+		}
+		sample = append(sample, e.Path)
+	}
+	s.logger.Info("files still being copied, left for a later sweep",
+		"library", libraryID, "deferred", len(deferred), "vanished_rows_kept", awaiting, "examples", sample)
 }
 
 type pair[C any] struct {
@@ -692,6 +765,11 @@ func (s *Scanner) adopt(ctx context.Context, a adoption) error {
 			if err := mergeItemState(ctx, tx, a.vanished.id, a.seen.id); err != nil {
 				return err
 			}
+			// Its state has moved; prune must now take it, even though it was held
+			// while the replacement finished copying (ARGY-354).
+			if _, err := tx.Exec(ctx, `UPDATE media_items SET carry_held_since = NULL WHERE id = $1`, a.vanished.id); err != nil {
+				return err
+			}
 			if s.identityHook != nil {
 				return s.identityHook(a.vanished.id)
 			}
@@ -844,7 +922,8 @@ func (s *Scanner) prune(ctx context.Context, libraryID string, seen []string) (i
 			expired.Close()
 			return 0, err
 		}
-		s.logger.Warn("carry failed repeatedly, pruning", "library", libraryID, "item", id, "path", filePath)
+		s.logger.Warn("carry failed repeatedly, pruning", "library", libraryID, "item", id, "path", filePath,
+			"note", "hold ran out: the carry kept failing, or its replacement never finished copying")
 	}
 	expired.Close()
 	if err := expired.Err(); err != nil {
