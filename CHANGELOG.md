@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.41.1](https://github.com/Einlanzerous/argosy/compare/v0.41.0...v0.41.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **library:** leave files that are still being copied for a later sweep (ARGY-354) ([#349](https://github.com/Einlanzerous/argosy/issues/349)) ([6b34b22](https://github.com/Einlanzerous/argosy/commit/6b34b2216f6b6de759154d9adc9cdb37f855909f))
+* **mobile:** keep offline positions recorded while the queue file is being read (ARGY-353) ([#345](https://github.com/Einlanzerous/argosy/issues/345)) ([e97c3f8](https://github.com/Einlanzerous/argosy/commit/e97c3f882e8904400f5713ab51522eb61b8f1580))
+* **transcode:** play sources that have no audio track (ARGY-345) ([#346](https://github.com/Einlanzerous/argosy/issues/346)) ([72b502a](https://github.com/Einlanzerous/argosy/commit/72b502a7f336c66fae8ac6e78fddab1f357240ab))
+* **web:** record the place at load and decide when another device moved it (ARGY-296) ([#343](https://github.com/Einlanzerous/argosy/issues/343)) ([de6c172](https://github.com/Einlanzerous/argosy/commit/de6c172a52accc584a6def341b4b31f0f9b0c367))
+* **web:** stay paused when a skip restarts the stream (ARGY-323) ([#348](https://github.com/Einlanzerous/argosy/issues/348)) ([34894c9](https://github.com/Einlanzerous/argosy/commit/34894c90c587821c7d351ac29943618f11ea9795))
+
 ## [0.41.0](https://github.com/Einlanzerous/argosy/compare/v0.40.1...v0.41.0) (2026-12-30)
 
 
