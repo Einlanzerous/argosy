@@ -82,4 +82,31 @@ describe('startTranscode request body (ARGY-179)', () => {
     await startTranscode('item-3', 3, null)
     expect(Object.keys(captured[0].init.body!).sort()).toEqual(['hevc', 'hevcHardware', 'startAt'])
   })
+
+  // ARGY-355: the field is sent only by a player that failed to buffer the copy.
+  test('adds forceTranscode only when asked', async () => {
+    const { startTranscode } = await import('../src/lib/playback')
+
+    captured.length = 0
+    await startTranscode('item-4', 516.3, null, true)
+    let body = captured[0].init.body!
+    expect(Object.keys(body).sort()).toEqual(['forceTranscode', 'hevc', 'hevcHardware', 'startAt'])
+    expect(body.forceTranscode).toBe(true)
+    expect(body.startAt).toBe(516.3)
+
+    captured.length = 0
+    await startTranscode('item-4', 516.3, null, false)
+    expect(Object.keys(captured[0].init.body!).sort()).toEqual(['hevc', 'hevcHardware', 'startAt'])
+
+    captured.length = 0
+    await startTranscode('item-4', 0, 'burn:6', true)
+    body = captured[0].init.body!
+    expect(Object.keys(body).sort()).toEqual([
+      'burnInSubtitle',
+      'forceTranscode',
+      'hevc',
+      'hevcHardware',
+      'startAt',
+    ])
+  })
 })

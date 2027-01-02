@@ -1275,6 +1275,8 @@ export interface components {
              * @enum {string|null}
              */
             quality?: "auto" | "medium" | "low" | null;
+            /** @description Re-encode the video even when it could be copied. Sent by a client that could not buffer the copied stream: a copy cuts segments only on the source's keyframes, so a long GOP at a high bitrate yields a segment larger than a browser's media buffer accepts, and the player would fetch it forever (ARGY-355). The re-encode uses the automatic ladder for this client, so `hevc`, `minHeight` and `maxHeight` apply as on any transcode. No effect with a quality level or `burnInSubtitle`, which already re-encode. Absent, null and false all leave the decision to the server. */
+            forceTranscode?: boolean;
         };
         TranscodeProgress: {
             /**

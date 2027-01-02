@@ -20,6 +20,7 @@ class TranscodeStartRequest {
     this.maxHeight,
     this.burnInSubtitle,
     this.quality,
+    this.forceTranscode,
   });
 
   /// Seek offset in seconds (default 0).
@@ -83,6 +84,15 @@ class TranscodeStartRequest {
   /// Quality level (ARGY-235). Absent, null and \"auto\" all mean auto: the server decides as it always has, which may be an untouched copy at the source bitrate. \"medium\" and \"low\" ask for a smaller stream and force a re-encode to one H.264 rung whatever the source is and whatever `hevc` says: medium is 720p at about 3 Mbps, low is 360p at about 0.7 Mbps with 64 kbps audio. A source shorter than the level gets its own height, never an upscale. minHeight and maxHeight are still validated but ignored for a level, and the session's `rungs` reports the height that will be encoded. Any other value is a 400. Low needs about 0.85 Mbps of link once the audio and container overhead are counted. 
   TranscodeStartRequestQualityEnum? quality;
 
+  /// Re-encode the video even when it could be copied. Sent by a client that could not buffer the copied stream: a copy cuts segments only on the source's keyframes, so a long GOP at a high bitrate yields a segment larger than a browser's media buffer accepts, and the player would fetch it forever (ARGY-355). The re-encode uses the automatic ladder for this client, so `hevc`, `minHeight` and `maxHeight` apply as on any transcode. No effect with a quality level or `burnInSubtitle`, which already re-encode. Absent, null and false all leave the decision to the server. 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? forceTranscode;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is TranscodeStartRequest &&
     other.startAt == startAt &&
@@ -91,7 +101,8 @@ class TranscodeStartRequest {
     other.minHeight == minHeight &&
     other.maxHeight == maxHeight &&
     other.burnInSubtitle == burnInSubtitle &&
-    other.quality == quality;
+    other.quality == quality &&
+    other.forceTranscode == forceTranscode;
 
   @override
   int get hashCode =>
@@ -102,10 +113,11 @@ class TranscodeStartRequest {
     (minHeight == null ? 0 : minHeight!.hashCode) +
     (maxHeight == null ? 0 : maxHeight!.hashCode) +
     (burnInSubtitle == null ? 0 : burnInSubtitle!.hashCode) +
-    (quality == null ? 0 : quality!.hashCode);
+    (quality == null ? 0 : quality!.hashCode) +
+    (forceTranscode == null ? 0 : forceTranscode!.hashCode);
 
   @override
-  String toString() => 'TranscodeStartRequest[startAt=$startAt, hevc=$hevc, hevcHardware=$hevcHardware, minHeight=$minHeight, maxHeight=$maxHeight, burnInSubtitle=$burnInSubtitle, quality=$quality]';
+  String toString() => 'TranscodeStartRequest[startAt=$startAt, hevc=$hevc, hevcHardware=$hevcHardware, minHeight=$minHeight, maxHeight=$maxHeight, burnInSubtitle=$burnInSubtitle, quality=$quality, forceTranscode=$forceTranscode]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -144,6 +156,11 @@ class TranscodeStartRequest {
     } else {
       json[r'quality'] = null;
     }
+    if (this.forceTranscode != null) {
+      json[r'forceTranscode'] = this.forceTranscode;
+    } else {
+      json[r'forceTranscode'] = null;
+    }
     return json;
   }
 
@@ -169,6 +186,7 @@ class TranscodeStartRequest {
         maxHeight: mapValueOfType<int>(json, r'maxHeight'),
         burnInSubtitle: mapValueOfType<String>(json, r'burnInSubtitle'),
         quality: TranscodeStartRequestQualityEnum.fromJson(json[r'quality']),
+        forceTranscode: mapValueOfType<bool>(json, r'forceTranscode'),
       );
     }
     return null;

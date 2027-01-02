@@ -33,6 +33,7 @@ import {
 } from '@/lib/playback'
 import { parseVttCues, shiftVtt } from '@/lib/vtt'
 import { RestartGate, type RestartContext } from '@/lib/restartGate'
+import { BufferFullGuard, forwardBuffer, type UnbufferableRule } from '@/lib/bufferFullGuard'
 import { SeekHold, isRealEnd } from '@/lib/upNext'
 import { fullscreenTarget } from '@/lib/fullscreen'
 import { NextEpisodeLookup } from '@/lib/nextEpisode'
@@ -411,6 +412,13 @@ function resetRecovery(from: number): void {
   recoveryFrom = from
 }
 let transcodeSessionId = ''
+// Set once this browser has failed to buffer a copy of this item (ARGY-355).
+// From then on every start for the item asks the server to re-encode: the seek,
+// the burn-in switch and the reaped-session recovery all go through
+// startTranscodeAt, and none of them should be handed the copy again. It is
+// never cleared: the player is mounted per item, so it lasts exactly as long as
+// the item does, and a reload starts over with the copy.
+let forceTranscode = false
 // Serialises transcode restarts so a seek landing mid-restart supersedes it
 // rather than racing it (ARGY-260). While one is in flight `gate.pending` is the
 // seek target and `baseOffset` still describes the source that is being replaced.
@@ -579,7 +587,7 @@ async function startTranscodeAt(el: HTMLVideoElement, offset: number): Promise<v
     // is still in flight to destroy, and be killed by it. The gate also makes a
     // second restart wait on this one's stop (ARGY-260).
     stop: (id) => stopTranscode(id),
-    start: (o) => startTranscode(itemId, o, burnInTrack.value),
+    start: (o) => startTranscode(itemId, o, burnInTrack.value, forceTranscode),
     probe: (url, cancelled) => waitForPlaylist(url, cancelled),
     attach: (sess, ctx) => attachTranscode(el, sess, ctx),
     commit: (o) => {
@@ -616,7 +624,7 @@ async function startTranscodeAt(el: HTMLVideoElement, offset: number): Promise<v
 // source (so the old source's clock is never added to the new offset).
 function attachTranscode(
   el: HTMLVideoElement,
-  sess: { playlistUrl: string },
+  sess: { playlistUrl: string; method: string },
   ctx: RestartContext,
 ): boolean {
   if (Hls.isSupported()) {
@@ -713,7 +721,10 @@ function attachTranscode(
     }
     // A completed fragment is what turns hls.bandwidthEstimate from the
     // configured default into a measurement worth carrying forward.
-    hls.on(Hls.Events.FRAG_BUFFERED, () => {
+    // One guard per instance: its counts describe this source's fragments.
+    const bufferFull = new BufferFullGuard()
+    hls.on(Hls.Events.FRAG_BUFFERED, (_e, data) => {
+      bufferFull.noteBuffered(data.frag.type, data.frag.sn)
       sawFragment = true
       // NB: this deliberately does NOT re-arm recovery. A fragment reaching the
       // buffer says nothing about whether it can be decoded — see recoveryFrom.
@@ -740,6 +751,23 @@ function attachTranscode(
       activeAudioTrack.value = data.id
     })
     hls.on(Hls.Events.ERROR, (_e, data) => {
+      // A refused append is never fatal to hls.js, which drops the fragment and
+      // loads it again without limit. Ask the guard whether this one can ever
+      // get in, before the non-fatal return below throws the event away
+      // (ARGY-355).
+      if (data.details === Hls.ErrorDetails.BUFFER_FULL_ERROR && !data.fatal) {
+        if (hls !== mine || ctx.isStale() || !data.frag) return
+        const rule = bufferFull.noteBufferFull({
+          parent: data.parent ?? '',
+          sn: data.frag.sn,
+          bytes: data.frag.stats.loaded,
+          forwardBuffer: forwardBuffer(el.buffered, el.currentTime),
+        })
+        if (rule) {
+          giveUpOnFragment(el, mine, ctx, sess.method, rule, data.frag.sn, data.frag.stats.loaded)
+        }
+        return
+      }
       if (!data.fatal || hls !== mine || ctx.isStale()) return
       // The idle reaper purges a transcode session that went quiet (e.g. a long
       // pause), so its next segment 404s. Rather than dying, restart the
@@ -785,6 +813,60 @@ function attachTranscode(
     reapplySubtitle()
     return false
   }
+}
+
+// giveUpOnFragment acts on the guard's verdict that a fragment can never be
+// buffered (ARGY-355).
+//
+// A copy is replaced by a re-encode of the same item from where the viewer is:
+// a re-encode cuts its own short GOPs under a rate cap, so its segments are a
+// few megabytes whatever the source does. The restart is from the playhead, not
+// from the fragment — hls.js loads ahead, so the verdict usually arrives while
+// there is still some of the copy buffered, and that is dropped with it.
+//
+// A stream that is already a re-encode has nowhere further to go. Asking for
+// the same re-encode again would only repeat the failure, so the player stops
+// and says so. That is decided on the session's own method as well as on the
+// flag: an item re-encoded for its codec or a burned-in subtitle never had the
+// flag set, and is just as much at the end of the road.
+//
+// Deferred, like the fatal-error recovery, so hls.js is not torn down inside
+// its own error callback — and re-checked on the other side, because a seek
+// can take over in between. The guard answers once per instance, so a second
+// refused append landing before this runs cannot queue a second one.
+function giveUpOnFragment(
+  el: HTMLVideoElement,
+  mine: Hls,
+  ctx: RestartContext,
+  method: string,
+  rule: UnbufferableRule,
+  sn: number | string,
+  bytes: number,
+): void {
+  const terminal = forceTranscode || method === 'transcode'
+  // The console is the only client-side record; the server logs the restart's
+  // decision line, and its own warning if a client ever loops regardless.
+  console.warn(
+    `[argosy] fragment ${sn} (${bytes} bytes) cannot be buffered (${rule} rule); ` +
+      (terminal ? 'already a re-encode, giving up' : 'restarting as a re-encode'),
+  )
+  setTimeout(() => {
+    if (hls !== mine || ctx.isStale()) return
+    if (!terminal) {
+      forceTranscode = true
+      void startTranscodeAt(el, mediaPosition(el))
+      return
+    }
+    // Destroying the instance is what stops the fetching: hls.js would carry
+    // on behind the error message otherwise.
+    mine.destroy()
+    hls = null
+    sawFragment = false
+    const id = transcodeSessionId
+    transcodeSessionId = ''
+    if (id) void stopTranscode(id).catch(() => {})
+    error.value = 'This stream could not be played.'
+  }, 0)
 }
 
 // waitForPlaylist polls the master playlist until ffmpeg has written it (the

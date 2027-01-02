@@ -3,6 +3,7 @@ package transcode
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -750,4 +751,90 @@ func TestSnapshotReportsServedArtifacts(t *testing.T) {
 	if snap, _ := m.Get(s.ID); !snap.ServedSegment {
 		t.Error("segment fetch not reflected in the snapshot")
 	}
+}
+
+// TestNoteSegmentServedReportsARefetchLoop covers ARGY-355's server-side trace:
+// one media segment served 30 times in a row is reported once, and nothing
+// short of that is.
+func TestNoteSegmentServedReportsARefetchLoop(t *testing.T) {
+	start := func(t *testing.T) (*Manager, string) {
+		t.Helper()
+		m := NewManager(&blockingBackend{}, t.TempDir(), 10*time.Second, 4, discardLogger())
+		sess, err := m.Start(newReq("item-1"))
+		if err != nil {
+			t.Fatalf("start: %v", err)
+		}
+		t.Cleanup(func() { m.Stop(sess.ID) })
+		return m, sess.ID
+	}
+	// serve notes n serves of name and returns how many reported a loop.
+	serve := func(m *Manager, id, name string, n int) (loops, last int) {
+		for range n {
+			count, loop := m.NoteSegmentServed(id, name)
+			last = count
+			if loop {
+				loops++
+			}
+		}
+		return loops, last
+	}
+
+	t.Run("30 in a row reports exactly once", func(t *testing.T) {
+		m, id := start(t)
+		if loops, last := serve(m, id, "stream_00083.m4s", 29); loops != 0 || last != 29 {
+			t.Fatalf("after 29 serves: loops=%d count=%d, want 0 and 29", loops, last)
+		}
+		if count, loop := m.NoteSegmentServed(id, "stream_00083.m4s"); !loop || count != 30 {
+			t.Fatalf("30th serve: count=%d loop=%v, want 30 and true", count, loop)
+		}
+		if loops, _ := serve(m, id, "stream_00083.m4s", 100); loops != 0 {
+			t.Errorf("reported %d more times after the threshold", loops)
+		}
+	})
+
+	t.Run("interleaved playlists and another rendition do not break the run", func(t *testing.T) {
+		m, id := start(t)
+		loops := 0
+		for i := range 30 {
+			// What a multi-audio master's player fetches between two tries of
+			// the same video segment.
+			for _, other := range []string{"stream_0.m3u8", "index.m3u8", "init_0.mp4",
+				"stream_1_" + fmt.Sprintf("%05d", i) + ".m4s"} {
+				if _, loop := m.NoteSegmentServed(id, other); loop {
+					t.Fatalf("%s reported a loop", other)
+				}
+			}
+			if _, loop := m.NoteSegmentServed(id, "stream_0_00002.m4s"); loop {
+				loops++
+			}
+		}
+		if loops != 1 {
+			t.Errorf("reported %d loops, want 1", loops)
+		}
+	})
+
+	t.Run("a different segment of the same rendition breaks the run", func(t *testing.T) {
+		m, id := start(t)
+		serve(m, id, "stream_00002.m4s", 29)
+		serve(m, id, "stream_00003.m4s", 1)
+		if loops, last := serve(m, id, "stream_00002.m4s", 29); loops != 0 || last != 29 {
+			t.Errorf("after a broken run: loops=%d count=%d, want 0 and 29", loops, last)
+		}
+	})
+
+	t.Run("segments in order report nothing", func(t *testing.T) {
+		m, id := start(t)
+		for i := range 200 {
+			if _, loop := m.NoteSegmentServed(id, fmt.Sprintf("stream_%05d.m4s", i)); loop {
+				t.Fatalf("segment %d reported a loop", i)
+			}
+		}
+	})
+
+	t.Run("unknown session", func(t *testing.T) {
+		m, _ := start(t)
+		if count, loop := m.NoteSegmentServed("nope", "stream_00002.m4s"); count != 0 || loop {
+			t.Errorf("unknown session: count=%d loop=%v", count, loop)
+		}
+	})
 }
