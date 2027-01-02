@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.2](https://github.com/Einlanzerous/argosy/compare/v0.41.1...v0.41.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **player:** restart a copy the browser cannot buffer as a re-encode (ARGY-355) ([#350](https://github.com/Einlanzerous/argosy/issues/350)) ([27f68fa](https://github.com/Einlanzerous/argosy/commit/27f68faddc83e5d3f4bdd2041cd8fc88a2e7db1a))
+
 ## [0.41.1](https://github.com/Einlanzerous/argosy/compare/v0.41.0...v0.41.1) (2027-01-01)
 
 
