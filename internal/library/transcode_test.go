@@ -1,6 +1,7 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -280,5 +281,39 @@ func TestToAPISessionCarriesRungs(t *testing.T) {
 	}
 	if strings.Contains(string(body), `"rungs"`) {
 		t.Errorf("remux wire form carries a rungs key: %s", body)
+	}
+}
+
+// TestFileTranscodeWarnsOnRefetchLoop is the wiring guard for ARGY-355's log
+// line: the manager counts, but the handler is what writes the WARN, with the
+// size of the file it served. One line at the threshold, none before it, none
+// after it.
+func TestFileTranscodeWarnsOnRefetchLoop(t *testing.T) {
+	const seg = "stream_00002.m4s"
+	h, sess := transcodeSessionFor(t,
+		writeBackend{files: map[string]string{seg: "0123456789", "stream_00003.m4s": "x"}},
+		seg, "stream_00003.m4s")
+	var logs bytes.Buffer
+	h.logger = slog.New(slog.NewTextHandler(&logs, nil))
+
+	for i := 1; i < transcode.SegmentRefetchLoopThreshold; i++ {
+		if rec := getTranscodeFile(h, sess, seg); rec.Code != http.StatusOK {
+			t.Fatalf("serve %d: status = %d", i, rec.Code)
+		}
+	}
+	if strings.Contains(logs.String(), "segment refetch loop") {
+		t.Fatalf("warned after %d serves: %s", transcode.SegmentRefetchLoopThreshold-1, logs.String())
+	}
+	for range 5 {
+		getTranscodeFile(h, sess, seg)
+	}
+	out := logs.String()
+	if n := strings.Count(out, "segment refetch loop"); n != 1 {
+		t.Fatalf("got %d refetch-loop lines, want exactly 1: %s", n, out)
+	}
+	for _, want := range []string{"level=WARN", "session=" + sess.ID, "file=" + seg, "bytes=10", "count=30", "device="} {
+		if !strings.Contains(out, want) {
+			t.Errorf("refetch-loop line lacks %q: %s", want, out)
+		}
 	}
 }

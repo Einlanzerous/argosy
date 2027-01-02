@@ -107,12 +107,18 @@ type transcodePlan struct {
 // PGS/VOBSUB are bitmaps with no text form, so the only way to show them is to
 // paint them into the frames, and a stream with something painted onto it is by
 // definition not the stream that was there to copy (ARGY-59).
-func planPlayback(videoCodec, audioCodec string, clientHEVC, clientHEVCHardware, highBitDepth, burnIn bool, height int) transcodePlan {
+//
+// forceTranscode — the client could not buffer the copy — refuses the copy the
+// same way and changes nothing else. A copy's segments cut only on the source's
+// keyframes, so a long GOP at a high bitrate makes a segment bigger than a
+// browser's media buffer will take; a re-encode cuts its own GOPs under a rate
+// cap and cannot (ARGY-355).
+func planPlayback(videoCodec, audioCodec string, clientHEVC, clientHEVCHardware, highBitDepth, burnIn, forceTranscode bool, height int) transcodePlan {
 	v := strings.ToLower(videoCodec)
 	audioOK := audioCodec == "" || directAudio[strings.ToLower(audioCodec)]
 	hevcTenBitOK := isHEVC(v) && clientHEVC && clientHEVCHardware && height > 1080
 	highDepthBlocked := highBitDepth && !hevcTenBitOK && (isHEVC(v) || v == "h264" || v == "avc1")
-	copyVideo := !burnIn && !highDepthBlocked && (directVideo[v] || (clientHEVC && isHEVC(v)))
+	copyVideo := !burnIn && !forceTranscode && !highDepthBlocked && (directVideo[v] || (clientHEVC && isHEVC(v)))
 
 	if copyVideo {
 		p := transcodePlan{method: methodRemux, videoCodec: transcode.CodecH264, transcodeAudio: !audioOK}
@@ -147,6 +153,9 @@ func planPlayback(videoCodec, audioCodec string, clientHEVC, clientHEVCHardware,
 		// Stated last because it is the reason the copy was refused, whatever
 		// the other flags would have allowed on their own.
 		p.reason += "; burning in the selected image subtitle track"
+	}
+	if forceTranscode {
+		p.reason += "; the client could not buffer the copied stream"
 	}
 	return p
 }

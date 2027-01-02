@@ -85,7 +85,7 @@ func TestPlanPlayback(t *testing.T) {
 	for _, c := range cases {
 		// Burn-in off throughout: this table is about codec and bit-depth
 		// negotiation. TestPlanPlaybackBurnIn covers the override.
-		p := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, false, c.height)
+		p := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, false, false, c.height)
 		if p.method != c.wantMethod || p.videoCodec != c.wantCodec || p.transcodeAudio != c.wantTransAudio {
 			t.Errorf("%s: planPlayback(%q,%q,hevc=%v,hw=%v,10bit=%v,%d) = {%s %s audio=%v}, want {%s %s audio=%v}",
 				c.name, c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, c.height,
@@ -118,7 +118,7 @@ func TestPlanPlaybackBurnIn(t *testing.T) {
 		{"mpeg2 4k client already encoding", "mpeg2video", "aac", true, false, false, 2160, transcode.CodecHEVC},
 	}
 	for _, c := range cases {
-		p := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, true, c.height)
+		p := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, true, false, c.height)
 		if p.method != methodTranscode {
 			t.Errorf("%s: method = %q, want %q (a burned-in subtitle rewrites the picture, so nothing can be copied)",
 				c.name, p.method, methodTranscode)
@@ -195,7 +195,7 @@ func TestCodecsFromTechnicalGatesOnUnplayableAudio(t *testing.T) {
 func TestPlanPlaybackMultiAudioTranscodesHiddenUnplayableTrack(t *testing.T) {
 	raw := []byte(`{"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio","codec_name":"aac"},{"codec_type":"audio","codec_name":"eac3"}]}`)
 	v, a := codecsFromTechnical(raw)
-	p := planPlayback(v, a, true, true, false, false, 1080)
+	p := planPlayback(v, a, true, true, false, false, false, 1080)
 	if p.method != methodRemux || !p.transcodeAudio {
 		t.Errorf("plan = %+v, want remux with transcodeAudio", p)
 	}
@@ -252,5 +252,52 @@ func TestAudioTracksFromTechnical(t *testing.T) {
 	}
 	if nilTracks := audioTracksFromTechnical(nil); nilTracks != nil {
 		t.Errorf("nil technical = %+v, want nil", nilTracks)
+	}
+}
+
+// TestPlanPlaybackForceTranscode covers ARGY-355: a client that could not
+// buffer the copy asks for a re-encode, so every source that would have been
+// copied re-encodes instead, to the codec the automatic decision would have
+// re-encoded it to. With the flag false the plan is the one TestPlanPlayback
+// pins.
+func TestPlanPlaybackForceTranscode(t *testing.T) {
+	cases := []struct {
+		name         string
+		video, audio string
+		clientHEVC   bool
+		clientHEVCHW bool
+		highBitDepth bool
+		height       int
+		wantCodec    string
+	}{
+		{"8-bit h264 in matroska, would have remuxed", "h264", "aac", false, false, false, 1080, transcode.CodecH264},
+		{"4k h264, hevc client: hevc ladder", "h264", "eac3", true, true, false, 1920, transcode.CodecHEVC},
+		{"hevc 4k client, would have copied", "hevc", "aac", true, false, false, 2160, transcode.CodecHEVC},
+		{"hevc 10-bit 4k hw client, would have kept HDR", "hevc", "aac", true, true, true, 2160, transcode.CodecHEVC},
+		// Already a re-encode: the flag rides along and changes nothing.
+		{"mpeg2 1080 already encoding", "mpeg2video", "aac", true, false, false, 1080, transcode.CodecH264},
+	}
+	for _, c := range cases {
+		forced := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, false, true, c.height)
+		if forced.method != methodTranscode {
+			t.Errorf("%s: method = %q, want %q", c.name, forced.method, methodTranscode)
+		}
+		if forced.videoCodec != c.wantCodec {
+			t.Errorf("%s: codec = %q, want %q", c.name, forced.videoCodec, c.wantCodec)
+		}
+		if !strings.Contains(forced.reason, "could not buffer") {
+			t.Errorf("%s: reason = %q, want it to say why the copy was refused", c.name, forced.reason)
+		}
+		unforced := planPlayback(c.video, c.audio, c.clientHEVC, c.clientHEVCHW, c.highBitDepth, false, false, c.height)
+		if strings.Contains(unforced.reason, "could not buffer") {
+			t.Errorf("%s: unforced reason = %q mentions the force", c.name, unforced.reason)
+		}
+	}
+	// The two sources the ticket names do copy when nothing forces them.
+	if p := planPlayback("h264", "aac", false, false, false, false, false, 1080); p.method != methodRemux {
+		t.Errorf("unforced h264 = %q, want %q", p.method, methodRemux)
+	}
+	if p := planPlayback("hevc", "aac", true, false, false, false, false, 2160); p.method != methodRemux {
+		t.Errorf("unforced hevc with an hevc client = %q, want %q", p.method, methodRemux)
 	}
 }

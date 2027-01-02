@@ -368,6 +368,11 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		burnIn = idx
 	}
 
+	// The client could not buffer a copy of this item and asks for a re-encode
+	// on the automatic ladder (ARGY-355). Absent, null and a wrong type all read
+	// as false: the decoder leaves the pointer nil or at its zero value.
+	forceTranscode := body.ForceTranscode != nil && *body.ForceTranscode
+
 	// Decide the cheapest playable recipe: copy the video whenever the client can
 	// play it (true 4K for HEVC clients), transcoding only the audio if needed;
 	// otherwise re-encode (to HEVC for >1080p capable clients, else H.264). A
@@ -380,7 +385,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		plan = levelPlan(quality, burnIn > 0)
 	} else {
 		plan = planPlayback(src.video, src.audio, clientHEVC, clientHEVCHardware, src.highBitDepth,
-			burnIn > 0, src.height)
+			burnIn > 0, forceTranscode, src.height)
 	}
 	mode := transcode.MethodTranscode
 	// The hints that reach the transcoder. A copy has one variant by
@@ -436,7 +441,7 @@ func (h *handlers) startTranscode(w http.ResponseWriter, r *http.Request) {
 		"video", src.video, "audio", src.audio, "height", src.height, "clientHevc", clientHEVC,
 		"clientHevcHardware", clientHEVCHardware, "highBitDepth", src.highBitDepth,
 		"burnInSubtitle", burnIn, "minHeight", minHeight, "maxHeight", maxHeight,
-		"rungs", transcode.FormatRungs(rungs), "quality", quality}
+		"rungs", transcode.FormatRungs(rungs), "quality", quality, "forceTranscode", forceTranscode}
 	if err != nil {
 		h.logger.Info("transcode decision", decision...)
 	} else {
@@ -508,6 +513,18 @@ func (h *handlers) fileTranscode(w http.ResponseWriter, r *http.Request) {
 	// A segment (or init) fetch is the client's signal that it accepted the
 	// manifest and started buffering (ARGY-174).
 	h.tc.MarkServed(sess.ID, true)
+	// The same media segment over and over is a player that cannot buffer it
+	// and has no limit on trying (ARGY-355): every response is a 200, so this
+	// line is the only trace. Written here, not in the manager, because the
+	// device label and the file's size belong to the request.
+	if count, loop := h.tc.NoteSegmentServed(sess.ID, name); loop {
+		var size int64
+		if fi, err := os.Stat(path); err == nil {
+			size = fi.Size()
+		}
+		h.logger.Warn("segment refetch loop", "session", sess.ID, "device", auth.DeviceLabel(r.Context()),
+			"file", name, "bytes", size, "count", count)
+	}
 }
 
 // stopTranscode kills a session's ffmpeg process and purges its output.

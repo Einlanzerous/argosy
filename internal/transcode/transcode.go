@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -202,6 +203,11 @@ type session struct {
 	// while the manifest is still being written means nothing was served.
 	servedPlaylist bool
 	servedSegment  bool
+	// refetch tracks, per rendition, the media segment served last and how many
+	// times in a row; refetchWarned holds the segments already reported, so a
+	// loop is one log line and not one per request (ARGY-355).
+	refetch       map[string]segmentRun
+	refetchWarned map[string]bool
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -269,6 +275,56 @@ func (s *session) markServed(segment bool) {
 		s.servedPlaylist = true
 	}
 	s.mu.Unlock()
+}
+
+// segmentRun is one rendition's current run of identical segment serves.
+type segmentRun struct {
+	name  string
+	count int
+}
+
+// SegmentRefetchLoopThreshold is how many serves in a row of one media segment
+// are reported as a refetch loop. A healthy high-bitrate stream in Firefox was
+// measured loading one segment 11 times while hls.js lowered its buffer target,
+// and the web player's own guard gives up a segment within 20 failed appends,
+// so 30 means a client that is not protected by that guard, or a guard that
+// failed (ARGY-355).
+const SegmentRefetchLoopThreshold = 30
+
+// mediaSegment matches a media segment of either layout and captures its
+// rendition: "" for the single output (stream_00003.m4s), the variant index
+// for a master's (stream_1_00003.m4s). Init segments and playlists don't match.
+var mediaSegment = regexp.MustCompile(`^stream_(?:(\d+)_)?\d+\.m4s$`)
+
+// noteSegment records that name was served and returns the length of the run
+// it extends, and whether that run has just reached the loop threshold for a
+// segment not yet reported. A run is broken only by a different media segment
+// of the same rendition: a multi-audio master interleaves its video and audio
+// renditions' segments, and playlists and init segments are fetched between
+// them, and none of that is the client moving on.
+func (s *session) noteSegment(name string) (count int, loop bool) {
+	m := mediaSegment.FindStringSubmatch(name)
+	if m == nil {
+		return 0, false
+	}
+	rendition := m[1]
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.refetch == nil {
+		s.refetch = make(map[string]segmentRun)
+		s.refetchWarned = make(map[string]bool)
+	}
+	run := s.refetch[rendition]
+	if run.name != name {
+		run = segmentRun{name: name}
+	}
+	run.count++
+	s.refetch[rendition] = run
+	if run.count == SegmentRefetchLoopThreshold && !s.refetchWarned[name] {
+		s.refetchWarned[name] = true
+		return run.count, true
+	}
+	return run.count, false
 }
 
 // neverStreamed reports that no segment was ever handed to a client, and
@@ -567,6 +623,23 @@ func (m *Manager) MarkServed(id string, segment bool) {
 	if ok {
 		s.markServed(segment)
 	}
+}
+
+// NoteSegmentServed records that a session served the media segment name, and
+// returns how many times in a row that segment has now been served and whether
+// the run has just become a refetch loop (SegmentRefetchLoopThreshold). loop is
+// true once per session and segment, so the caller can log it without
+// repeating itself; the caller does the logging because it holds the request
+// (device, file size). Names that are not media segments, and unknown sessions,
+// return 0, false.
+func (m *Manager) NoteSegmentServed(id, name string) (count int, loop bool) {
+	m.mu.Lock()
+	s, ok := m.sessions[id]
+	m.mu.Unlock()
+	if !ok {
+		return 0, false
+	}
+	return s.noteSegment(name)
 }
 
 // TouchItem marks every live session for the given account+item as recently

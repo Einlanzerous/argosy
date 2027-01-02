@@ -107,10 +107,16 @@ export async function supportsHevcInHardware(): Promise<boolean> {
 // to paint into the video. It costs the passthrough — the server has to
 // re-encode to draw on the frames — so it is sent only when the viewer picks
 // such a track, and a different value starts a different session (ARGY-59).
+//
+// forceTranscode asks for a re-encode of a title the server would copy. It is
+// sent only after this browser failed to buffer the copy (see bufferFullGuard),
+// and it too starts a different session — the copy's id carries its method, so
+// the forced start cannot rejoin the stream it is escaping (ARGY-355).
 export async function startTranscode(
   itemId: string,
   startAt = 0,
   burnInSubtitle: string | null = null,
+  forceTranscode = false,
 ): Promise<TranscodeSession | null> {
   const { data } = await api.POST('/api/v1/items/{itemId}/transcode', {
     params: { path: { itemId } },
@@ -119,6 +125,7 @@ export async function startTranscode(
       hevc: supportsHevc(),
       hevcHardware: await supportsHevcInHardware(),
       ...(burnInSubtitle ? { burnInSubtitle } : {}),
+      ...(forceTranscode ? { forceTranscode: true } : {}),
     },
   })
   return data ?? null

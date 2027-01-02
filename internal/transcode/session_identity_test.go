@@ -125,3 +125,31 @@ func TestSessionIDRemuxDropsHints(t *testing.T) {
 		t.Error("min=max=2160 on a 4K HEVC transcode ({2160}) joined the full-ladder session")
 	}
 }
+
+// TestSessionIDForcedTranscodeIsNotTheRemux: a client that could not buffer a
+// copy restarts as a re-encode of the same account, item, file and offset
+// (ARGY-355). The key already carries Method, so the two never share a session
+// and the forced start cannot rejoin the stream it is escaping. Nothing about
+// the key changed for it: a forced request is an ordinary transcode request.
+func TestSessionIDForcedTranscodeIsNotTheRemux(t *testing.T) {
+	remux := goldenUnhinted
+	remux.Method = MethodRemux
+	forced := goldenUnhinted
+	forced.Method = MethodTranscode
+	if sessionID(remux) == sessionID(forced) {
+		t.Errorf("forced transcode and remux share session %s", sessionID(remux))
+	}
+	// The same holds when the re-encode targets another codec, as it does for a
+	// 4K source on an HEVC-capable client.
+	forced.VideoCodec = CodecHEVC
+	if sessionID(remux) == sessionID(forced) {
+		t.Errorf("forced hevc transcode and remux share session %s", sessionID(remux))
+	}
+	// And a forced request is keyed exactly like any other transcode of it.
+	plain := goldenUnhinted
+	plain.Method = MethodTranscode
+	plain.VideoCodec = CodecHEVC
+	if sessionID(plain) != sessionID(forced) {
+		t.Errorf("forced transcode key %s differs from an ordinary transcode's %s", sessionID(forced), sessionID(plain))
+	}
+}
